@@ -1,5 +1,8 @@
 # Changelog
 
+## Categorias por botão (29/11/2026)
+- Novo: em Canais, Filmes e Séries (servidor e lista M3U) a faixa de categorias foi trocada por um botão "Categoria: ...". Ao tocar, abre uma janela de baixo para cima com todas as categorias; escolher uma troca a lista. Com muitas categorias, aparece um campo para buscar. O cadeado e a senha do controle parental continuam funcionando.
+
 ## Player: imagem encaixada e botões (29/11/2026)
 - Novo: o player agora abre com a imagem ENCAIXADA (inteira, com o placar; podem sobrar barras pretas). Botão no canto de cima, à direita, alterna entre encaixada e expandida; a escolha fica guardada até apertar de novo.
 - Novo: botão de voltar redondo, de vidro, com seta fina (sai do player e volta para a grade).

@@ -1,6 +1,7 @@
 package com.ascplay.app;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -70,6 +71,8 @@ public class BrowseActivity extends Activity {
     private TextView tvStatus;
     private TextView btnSearch;
     private CategoryChips lvCategories;
+    private TextView btnCategories;
+    private Dialog categoryDialog;
     private GridView gvItems;
 
     private final List<String> catIds = new ArrayList<>();
@@ -123,6 +126,7 @@ public class BrowseActivity extends Activity {
         tvStatus = findViewById(R.id.tv_status);
         btnSearch = findViewById(R.id.btn_search_top);
         lvCategories = findViewById(R.id.lv_categories);
+        btnCategories = findViewById(R.id.btn_categories);
         gvItems = findViewById(R.id.gv_items);
 
         lvCategories.setDividerHeight(dp(6));
@@ -141,8 +145,9 @@ public class BrowseActivity extends Activity {
         btnSearch.setVisibility(View.VISIBLE);
         btnSearch.setText(kind == XtreamApi.Kind.LIVE ? "Pesquisar canal"
                 : kind == XtreamApi.Kind.MOVIE ? "Pesquisar filme" : "Pesquisar série");
-        btnSearch.setNextFocusDownId(R.id.lv_categories);
-        lvCategories.setNextFocusUpId(R.id.btn_search_top);
+        btnSearch.setNextFocusDownId(R.id.btn_categories);
+        btnCategories.setNextFocusUpId(R.id.btn_search_top);
+        btnCategories.setOnClickListener(v -> openCategoryPicker());
         btnSearch.setOnClickListener(v -> openSearch());
 
         // Menu à esquerda (ícone e nome)
@@ -186,6 +191,10 @@ public class BrowseActivity extends Activity {
         if (pinDialog != null) {
             pinDialog.dismiss();
             pinDialog = null;
+        }
+        if (categoryDialog != null) {
+            categoryDialog.dismiss();
+            categoryDialog = null;
         }
     }
 
@@ -247,8 +256,7 @@ public class BrowseActivity extends Activity {
         if (position < 0) {
             position = 0;
         }
-        lvCategories.requestFocus();
-        lvCategories.setSelection(position);
+        btnCategories.requestFocus();
     }
 
     /** O canal ao vivo selecionado na grade, ou null se o foco está em outro lugar. */
@@ -332,6 +340,37 @@ public class BrowseActivity extends Activity {
     }
 
     // ---------- Categorias ----------
+
+    /** O botão mostra a categoria aberta. */
+    private void updateCategoryButton() {
+        if (btnCategories != null) {
+            btnCategories.setText("Categoria: " + currentName);
+        }
+    }
+
+    /** Abre a janela com as categorias para escolher (a senha do controle parental continua valendo). */
+    private void openCategoryPicker() {
+        if (catNames.size() <= 1) {
+            Toast.makeText(this, catsDone ? "Nenhuma categoria disponível."
+                    : "Carregando categorias...", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        List<String> labels = new ArrayList<>();
+        for (int i = 0; i < catNames.size(); i++) {
+            String id = catIds.get(i);
+            boolean locked = parentalOn && id != null && adultCatIds.contains(id);
+            labels.add(locked ? LOCK + catNames.get(i) : catNames.get(i));
+        }
+        int selected = catIds.indexOf(currentCat);
+        if (selected < 0) {
+            selected = 0;
+        }
+        if (categoryDialog != null) {
+            categoryDialog.dismiss();
+        }
+        categoryDialog = CategoryPicker.show(this, "Categorias", labels, selected,
+                position -> onCategoryClick(position));
+    }
 
     private void loadCategories() {
         final String server = creds.server;
@@ -438,6 +477,7 @@ public class BrowseActivity extends Activity {
         currentCat = catIds.get(position);
         currentName = catNames.get(position);
         lvCategories.setSelectedIndex(position);
+        updateCategoryButton();
 
         // A liberação da senha vale só para a categoria liberada
         if (adultOkId != null && !adultOkId.equals(currentCat)) {
