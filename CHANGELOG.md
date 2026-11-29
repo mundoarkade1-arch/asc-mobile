@@ -1,5 +1,9 @@
 # Changelog
 
+## Player: imagem encaixada e botões (29/11/2026)
+- Novo: o player agora abre com a imagem ENCAIXADA (inteira, com o placar; podem sobrar barras pretas). Botão no canto de cima, à direita, alterna entre encaixada e expandida; a escolha fica guardada até apertar de novo.
+- Novo: botão de voltar redondo, de vidro, com seta fina (sai do player e volta para a grade).
+
 ## Controle parental (24/11/2026)
 - Corrigido: a lista de nomes adultos era curta e não pegava "OnlyFans" nem "Privacy". Agora é uma lista única e ampla (categoria, canal, filme e série), sem diferença entre categoria e nome. Também pega "sexo", "erótico", "nude", "fetiche", "18+", etc., sem bloquear "sexta".
 

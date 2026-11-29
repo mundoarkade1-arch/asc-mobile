@@ -16,6 +16,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -181,6 +182,8 @@ public class MainActivity extends Activity {
     // Canal ao vivo do servidor: o formato .ts abre bem mais rápido que o .m3u8. Guardamos o que funcionou por último.
     private static final String PREFS = "asc_player";
     private static final String KEY_LIVE_TS = "live_ts";
+    /** Verdadeiro: imagem expandida (preenche a tela, pode cortar). Falso: imagem encaixada inteira. */
+    private static final String KEY_FILL_SCREEN = "fill_screen";
     // Verdadeiro enquanto toca um canal .ts do servidor: erro de endereço (401, 403, 404...) não insiste, vai logo para o plano B
     private volatile boolean fastFail = false;
     // A fila de troca de canal só começa depois que o canal abriu (ou 8 s depois), para não disputar a internet
@@ -249,6 +252,10 @@ public class MainActivity extends Activity {
     // Seta de voltar: aparece junto com os controles e some com eles
     private View backButton;
 
+    // Botão que alterna entre imagem encaixada (inteira) e expandida (preenche a tela)
+    private ImageView fitButton;
+    private boolean fillScreen;
+
     // Barra Agora / A seguir
     private View groupNowbar;
     private TextView tvNbChannel;
@@ -304,8 +311,11 @@ public class MainActivity extends Activity {
         playerView = findViewById(R.id.player_view);
         status = findViewById(R.id.status);
 
-        // Tela cheia sempre: o vídeo preenche a tela toda (inclusive a área do entalhe da câmera)
-        playerView.setResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
+        // Encaixada (padrão): a imagem aparece inteira, com o placar, e podem sobrar barras pretas.
+        // Expandida: a imagem preenche a tela toda e pode cortar as bordas.
+        // A escolha fica guardada até a pessoa apertar o botão de novo.
+        fillScreen = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_FILL_SCREEN, false);
+        applyFillMode();
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             getWindow().getAttributes().layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
@@ -324,6 +334,10 @@ public class MainActivity extends Activity {
                     public void onVisibilityChanged(int visibility) {
                         if (backButton != null) {
                             backButton.setVisibility(visibility == View.VISIBLE
+                                    ? View.VISIBLE : View.GONE);
+                        }
+                        if (fitButton != null) {
+                            fitButton.setVisibility(visibility == View.VISIBLE
                                     ? View.VISIBLE : View.GONE);
                         }
                         if (visibility == View.VISIBLE) {
@@ -551,7 +565,7 @@ public class MainActivity extends Activity {
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.START);
-        lp.setMargins(dp(32), dp(24), 0, 0);
+        lp.setMargins(dp(72), dp(26), 0, 0); // deixa o botão de voltar livre
         addContentView(episodeLabel, lp);
     }
 
@@ -571,7 +585,7 @@ public class MainActivity extends Activity {
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.END);
-        lp.setMargins(0, dp(24), dp(32), 0);
+        lp.setMargins(0, dp(72), dp(32), 0); // abaixo do botão de tela
         addContentView(diagLabel, lp);
     }
 
@@ -779,25 +793,64 @@ public class MainActivity extends Activity {
                     }
                 });
 
-        // Seta de voltar (substitui o botão dos 3 pontinhos)
-        TextView back = new TextView(this);
-        back.setText("\u2190");
-        back.setTextColor(Color.WHITE);
-        back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
-        back.setGravity(Gravity.CENTER);
-        back.setContentDescription("Voltar");
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(0x990B1B32);
-        bg.setStroke(dp(1), 0x9996B9EB);
-        back.setBackground(bg);
+        // Botão de voltar (sai do player e volta para a grade): círculo de vidro com seta fina
+        ImageView back = new ImageView(this);
+        back.setImageResource(R.drawable.ic_player_back);
+        back.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        back.setPadding(dp(12), dp(12), dp(12), dp(12));
+        back.setContentDescription("Voltar para a grade");
+        back.setBackground(glassCircle());
         back.setClickable(true);
         back.setOnClickListener(v -> finish());
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(48), dp(48),
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(44), dp(44),
                 Gravity.TOP | Gravity.START);
         lp.setMargins(dp(16), dp(16), 0, 0);
         addContentView(back, lp);
         backButton = back;
+
+        // Botão de tela: encaixar (imagem inteira) ou expandir (preencher a tela)
+        fitButton = new ImageView(this);
+        fitButton.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        fitButton.setPadding(dp(12), dp(12), dp(12), dp(12));
+        fitButton.setBackground(glassCircle());
+        fitButton.setClickable(true);
+        fitButton.setOnClickListener(v -> {
+            fillScreen = !fillScreen;
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_FILL_SCREEN, fillScreen).apply();
+            applyFillMode();
+            Toast.makeText(this, fillScreen ? "Tela expandida" : "Tela encaixada",
+                    Toast.LENGTH_SHORT).show();
+        });
+        FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(dp(44), dp(44),
+                Gravity.TOP | Gravity.END);
+        flp.setMargins(0, dp(16), dp(16), 0);
+        addContentView(fitButton, flp);
+        applyFillMode();
+    }
+
+    /** Fundo redondo de vidro (azul escuro translúcido, borda clara fina e efeito ao tocar). */
+    private android.graphics.drawable.Drawable glassCircle() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(0xB30B1B32);
+        bg.setStroke(dp(1), 0x6696B9EB);
+        return new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x33FFFFFF), bg, null);
+    }
+
+    /** Aplica o modo escolhido: expandida (zoom) ou encaixada (imagem inteira) e troca o ícone. */
+    private void applyFillMode() {
+        playerView.setResizeMode(fillScreen
+                ? androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                : androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        if (fitButton != null) {
+            // Ícone mostra o que o toque vai fazer: expandida -> encaixar; encaixada -> expandir
+            fitButton.setImageResource(fillScreen
+                    ? R.drawable.ic_player_fit : R.drawable.ic_player_expand);
+            fitButton.setContentDescription(fillScreen
+                    ? "Encaixar a imagem na tela" : "Expandir a imagem para preencher a tela");
+        }
     }
 
     @Override
