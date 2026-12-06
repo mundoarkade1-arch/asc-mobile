@@ -1,5 +1,8 @@
 # Changelog
 
+## HTTP no IPTV (06/12/2026)
+- Corrigido: login, lista M3U e dados do servidor não aceitavam quando um endereço https mandava para um servidor http (comum em links curtos de lista). Agora aceitam, como o player já fazia. http continua liberado em todo o app.
+
 ## Categorias por botão (29/11/2026)
 - Novo: em Canais, Filmes e Séries (servidor e lista M3U) a faixa de categorias foi trocada por um botão "Categoria: ...". Ao tocar, abre uma janela de baixo para cima com todas as categorias; escolher uma troca a lista. Com muitas categorias, aparece um campo para buscar. O cadeado e a senha do controle parental continuam funcionando.
 

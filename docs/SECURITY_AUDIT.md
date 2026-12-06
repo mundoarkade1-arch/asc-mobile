@@ -14,7 +14,7 @@ Não foi possível compilar nem rodar o app neste ambiente (ver `SECURITY_TESTS.
 | ID | Gravidade | Situação do achado | Vulnerabilidade | Local | Status |
 |---|---|---|---|---|---|
 | V-01 | Alta (se o repo for público) | Confirmada no código; exposição real **não verificada** | Chave de assinatura e senhas em artifact sem criptografia | `.github/workflows/criar-chave.yml` | Corrigida no código. Pendente: ver ação manual 1 |
-| V-02 | Média | Confirmada | Redirecionamento https→http levaria usuário e senha sem proteção | `XtreamApi`, `M3uApi`, `LoginChecker` (`open()`) | Corrigida (NÃO VERIFICADO em execução) |
+| V-02 | Média | Confirmada | Redirecionamento https→http levaria usuário e senha sem proteção | `XtreamApi`, `M3uApi`, `LoginChecker` (`open()`) | Risco aceito pelo dono (06/12/2026): https→http volta a ser permitido, porque listas M3U em https costumam apontar para servidores http. O aviso de http no login continua |
 | V-03 | Média | Confirmada | Tráfego http permitido (`usesCleartextTraffic=true`); Xtream manda senha na URL | `AndroidManifest.xml`, `LoginChecker.normalizeServer` | Parcial: aviso no login. Não desligado porque muitos servidores IPTV só têm http |
 | V-04 | Baixa | Confirmada | Login e histórico gravados em Base64 (sem criptografia) se o Keystore falhar | `CredentialStore`, `ContinueStore` | Corrigida (NÃO VERIFICADO em execução) |
 | V-05 | Baixa | Confirmada | PIN de 4 dígitos (PBKDF2-SHA1, 10.000 iterações) e contador de erros local | `ParentalStore` | Risco aceito: o controle é local e o app é inspecionável |
