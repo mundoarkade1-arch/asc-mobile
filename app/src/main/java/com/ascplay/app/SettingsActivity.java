@@ -209,11 +209,11 @@ public class SettingsActivity extends Activity {
         startActivity(i);
     }
 
-    /** O que fazer com uma lista: usar, remover ou voltar. */
+    /** O que fazer com uma lista: usar, editar o nome, excluir ou voltar. */
     private void openListActions(final ListStore.Entry entry, final boolean isActive) {
         final CharSequence[] items = isActive
-                ? new CharSequence[]{"Remover esta lista", "Voltar"}
-                : new CharSequence[]{"Usar esta lista", "Remover esta lista", "Voltar"};
+                ? new CharSequence[]{"Editar nome", "Excluir esta lista", "Voltar"}
+                : new CharSequence[]{"Usar esta lista", "Editar nome", "Excluir esta lista", "Voltar"};
         final int offset = isActive ? 0 : 1;
         ListsDialog.show(this, entry.name + (isActive ? " (em uso)" : ""), null, items,
                 isActive ? -1 : 0, null, which -> {
@@ -222,6 +222,8 @@ public class SettingsActivity extends Activity {
                             restartHome("Usando a lista: " + entry.name);
                         }
                     } else if (which == offset) {
+                        editListName(entry);
+                    } else if (which == offset + 1) {
                         confirmRemoveList(entry);
                     } else {
                         openListsMenu();
@@ -229,10 +231,26 @@ public class SettingsActivity extends Activity {
                 }, this::openListsMenu);
     }
 
+    /** Janela para digitar o nome da lista. Vazio = volta para o nome automático (só o usuário). */
+    private void editListName(final ListStore.Entry entry) {
+        ListsDialog.showInput(this, "Editar nome da lista",
+                "Deixe vazio para mostrar só o usuário.",
+                entry.name, "Nome da lista (opcional)", "Salvar",
+                text -> {
+                    String novo = ListStore.rename(this, entry.id, text);
+                    if (novo == null) {
+                        Toast.makeText(this, "Essa lista não existe mais.", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, "Nome salvo: " + novo, Toast.LENGTH_SHORT).show();
+                    }
+                    openListsMenu();
+                }, this::openListsMenu);
+    }
+
     private void confirmRemoveList(final ListStore.Entry entry) {
-        ListsDialog.show(this, "Remover lista?",
-                "Remover a lista \"" + entry.name + "\"? O \"Continue assistindo\" dela também será apagado.",
-                new CharSequence[]{"Remover", "Cancelar"}, 1, null,
+        ListsDialog.show(this, "Excluir lista?",
+                "Excluir a lista \"" + entry.name + "\"? O \"Continue assistindo\" dela também será apagado.",
+                new CharSequence[]{"Excluir", "Cancelar"}, 1, null,
                 which -> {
                     if (which == 0) {
                         removeList(entry);

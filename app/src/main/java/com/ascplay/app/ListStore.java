@@ -114,6 +114,27 @@ public final class ListStore {
         return entry;
     }
 
+    /**
+     * Troca o nome de uma lista. Nome vazio volta para o nome automático (só o usuário).
+     * Devolve o nome final, ou null se a lista não existir mais.
+     */
+    public static synchronized String rename(Context context, String id, String newName) {
+        migrateIfNeeded(context);
+        List<Entry> list = new ArrayList<>(read(context));
+        for (int i = 0; i < list.size(); i++) {
+            Entry old = list.get(i);
+            if (old.id.equals(id)) {
+                String clean = cleanName(newName);
+                String base = clean.isEmpty() ? suggestName(old.creds) : clean;
+                Entry entry = new Entry(old.id, uniqueName(list, base, old.id), old.creds);
+                list.set(i, entry);
+                write(context, list);
+                return entry.name;
+            }
+        }
+        return null;
+    }
+
     /** Passa a usar esta lista. Devolve false se ela não existir mais. */
     public static synchronized boolean activate(Context context, String id) {
         for (Entry e : all(context)) {
