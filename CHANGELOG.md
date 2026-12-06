@@ -1,5 +1,11 @@
 # Changelog
 
+## Várias listas e janela de atualização (06/12/2026)
+- Novo: janela de atualização no meio da tela, com o fundo escurecido (e desfocado nos Androids que permitem). Dois botões: "Atualizar agora" e "Depois". Não força nada: "Depois" (ou voltar) fecha e o app segue normal; a janela só volta na próxima vez que o app for aberto. Ao atualizar, mostra a barra de andamento e, se falhar, "Tentar de novo". Aparece na página inicial e na tela de login; "Verificar atualização" em Ajustes também usa a janela.
+- Novo: várias listas (até 10). Em Ajustes > Minhas listas: ver as listas salvas (a que está em uso leva uma bolinha), trocar de lista, remover e "+ Adicionar lista". Na tela de login há o campo "Nome da lista (opcional)"; sem nome, o app usa o endereço do servidor.
+- Novo: cada lista tem o seu "Continue assistindo". Quem já tinha login salvo ganha a primeira lista automaticamente, sem perder o "Continue assistindo".
+- Segurança: as listas ficam guardadas criptografadas (mesma chave do Android Keystore do login). Se o Keystore não funcionar, ficam só na memória, nunca em texto aberto.
+
 ## Canais ao vivo: bolinha, retomada e canais 24h (06/12/2026)
 - Novo: no lugar do texto "Carregando..." no alto, agora aparece só uma bolinha girando, flutuando no meio da tela.
 - Novo: se o canal ao vivo travar, cair ou o servidor fechar a conexão, o app reabre sozinho, do zero (até 3 vezes; na 2ª troca o formato .ts/.m3u8). Se ainda assim não responder, aparece "Canal indisponível no momento" no meio da tela, acima do botão de pausa, e o app continua tentando a cada 15 segundos. Quando o canal voltar, a mensagem some sozinha.

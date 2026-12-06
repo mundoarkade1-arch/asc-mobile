@@ -28,7 +28,7 @@ import java.util.Locale;
  * Opções:
  * - Controle parental: ativar, trocar a senha ou desativar (igual ao botão que ficava na
  *   página inicial).
- * - Trocar de lista: apaga a lista do "Continue assistindo" (M6) e volta para a tela de login.
+ * - Minhas listas: ver as listas salvas, trocar de lista, adicionar outra ou remover.
  * - Sobre o dispositivo: modelo, Android, memória, espaço livre e tela.
  * - Sobre o aplicativo: versão instalada.
  * - Verificar atualização: procura uma versão nova. Se achar, a mesma linha passa a
@@ -103,7 +103,7 @@ public class SettingsActivity extends Activity {
             case ROW_PARENTAL:
                 return "Controle parental";
             case ROW_LOGIN:
-                return "Trocar de lista";
+                return "Minhas listas";
             case ROW_DEVICE:
                 return "Sobre o dispositivo";
             case ROW_APP:
@@ -121,7 +121,7 @@ public class SettingsActivity extends Activity {
                 openParentalMenu();
                 break;
             case ROW_LOGIN:
-                changeLogin();
+                openListsMenu();
                 break;
             case ROW_DEVICE:
                 showDetail(deviceText(), COLOR_WHITE);
@@ -169,18 +169,102 @@ public class SettingsActivity extends Activity {
         tvDetail.setText(text);
     }
 
-    // ---------- Trocar de lista ----------
+    // ---------- Minhas listas ----------
 
-    /**
-     * Apaga a lista do "Continue assistindo" (era da lista antiga), abre a tela de login e
-     * fecha as telas de antes (a página inicial, as abas e esta).
-     */
-    private void changeLogin() {
-        ContinueStore.clear(this);
+    /** Mostra as listas salvas (a ativa leva uma bolinha), com a opção de adicionar outra. */
+    private void openListsMenu() {
+        final java.util.List<ListStore.Entry> lists = ListStore.all(this);
+        final String activeId = ListStore.activeId(this);
+        final int n = lists.size();
+        CharSequence[] labels = new CharSequence[n + 1];
+        for (int i = 0; i < n; i++) {
+            ListStore.Entry e = lists.get(i);
+            labels[i] = (e.id.equals(activeId) ? "\u25CF " : "      ") + e.name;
+        }
+        labels[n] = "+ Adicionar lista";
+        new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle("Minhas listas (" + n + "/" + ListStore.MAX_LISTS + ")")
+                .setItems(labels, (d, which) -> {
+                    if (which < n) {
+                        openListActions(lists.get(which), lists.get(which).id.equals(activeId));
+                    } else {
+                        addList(n);
+                    }
+                })
+                .setNegativeButton("Fechar", (d, which) -> d.dismiss())
+                .show();
+    }
+
+    /** Abre a tela de login para adicionar outra lista (a atual continua salva). */
+    private void addList(int count) {
+        if (count >= ListStore.MAX_LISTS) {
+            Toast.makeText(this, "Você já tem " + ListStore.MAX_LISTS
+                    + " listas. Remova uma para adicionar outra.", Toast.LENGTH_LONG).show();
+            return;
+        }
         Intent i = new Intent(this, LoginActivity.class);
-        i.putExtra(HomeActivity.EXTRA_SHOW_LOGIN, true);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        i.putExtra(LoginActivity.EXTRA_ADD_LIST, true);
         startActivity(i);
+    }
+
+    /** O que fazer com uma lista: usar, remover ou voltar. */
+    private void openListActions(final ListStore.Entry entry, boolean isActive) {
+        final CharSequence[] items = isActive
+                ? new CharSequence[]{"Remover esta lista", "Voltar"}
+                : new CharSequence[]{"Usar esta lista", "Remover esta lista", "Voltar"};
+        final int offset = isActive ? 0 : 1;
+        new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle(entry.name + (isActive ? " (em uso)" : ""))
+                .setItems(items, (d, which) -> {
+                    if (!isActive && which == 0) {
+                        if (ListStore.activate(this, entry.id)) {
+                            restartHome("Usando a lista: " + entry.name);
+                        }
+                    } else if (which == offset) {
+                        confirmRemoveList(entry);
+                    } else {
+                        openListsMenu();
+                    }
+                })
+                .show();
+    }
+
+    private void confirmRemoveList(final ListStore.Entry entry) {
+        AlertDialog dialog = new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setMessage("Remover a lista \"" + entry.name + "\"? O \"Continue assistindo\" dela também será apagado.")
+                .setNegativeButton("Cancelar", (d, which) -> openListsMenu())
+                .setPositiveButton("Remover", (d, which) -> removeList(entry))
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus());
+        dialog.show();
+    }
+
+    private void removeList(ListStore.Entry entry) {
+        boolean wasActive = entry.id.equals(ListStore.activeId(this));
+        ListStore.remove(this, entry.id);
+        if (ListStore.all(this).isEmpty()) {
+            // Não sobrou nenhuma: volta para a tela de login
+            Intent i = new Intent(this, LoginActivity.class);
+            i.putExtra(HomeActivity.EXTRA_SHOW_LOGIN, true);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(i);
+            finish();
+        } else if (wasActive) {
+            restartHome("Lista removida. Usando: " + ListStore.active(this).name);
+        } else {
+            Toast.makeText(this, "Lista removida.", Toast.LENGTH_SHORT).show();
+            openListsMenu();
+        }
+    }
+
+    /** Recomeça pela página inicial com a lista que está ativa agora. */
+    private void restartHome(String message) {
+        ImageLoader.clear();
+        EpgCache.clear();
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+        Intent home = new Intent(this, HomeActivity.class);
+        home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(home);
         finish();
     }
 
@@ -265,7 +349,8 @@ public class SettingsActivity extends Activity {
                 pendingUpdate = info;
                 adapter.notifyDataSetChanged();
                 showDetail(getString(R.string.update_available, info.name)
-                        + "\n\nAperte OK em \"Instalar atualização\" para instalar.", COLOR_OK);
+                        + "\n\nToque em \"Instalar atualização\" para instalar.", COLOR_OK);
+                UpdateDialog.show(SettingsActivity.this, info);
             }
 
             @Override

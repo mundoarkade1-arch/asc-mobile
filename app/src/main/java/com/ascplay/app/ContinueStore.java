@@ -199,7 +199,9 @@ public final class ContinueStore {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        // Cada lista tem o seu "Continue assistindo" (ListStore decide o nome do arquivo)
+        return context.getApplicationContext()
+                .getSharedPreferences(ListStore.continueFileName(context), Context.MODE_PRIVATE);
     }
 
     /** Chave embaralhada (SHA-1) do endereço do vídeo. Nunca guarda o endereço como chave. */

@@ -210,6 +210,24 @@
                 android:textSize="@dimen/field_text" />
             </LinearLayout>
 
+            <EditText
+                android:id="@+id/et_list_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_field"
+                android:hint="@string/hint_list_name"
+                android:imeOptions="actionDone"
+                android:inputType="textCapSentences"
+                android:maxLength="40"
+                android:minHeight="@dimen/field_min_h"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:singleLine="true"
+                android:textColor="@color/asc_text"
+                android:textColorHint="#8FA6CC"
+                android:textSize="@dimen/field_text" />
+
             <Button
                 android:id="@+id/btn_enter"
                 android:layout_width="match_parent"

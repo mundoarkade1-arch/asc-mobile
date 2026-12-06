@@ -796,24 +796,8 @@ public class HomeActivity extends Activity {
     // ---------- Atualização automática ----------
 
     private void checkForUpdate() {
-        Updater.checkAsync(this, new Updater.CheckListener() {
-            @Override
-            public void onUpdateAvailable(Updater.Info info) {
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
-                pendingUpdate = info;
-                tvUpdate.setTextColor(COLOR_OK);
-                tvUpdate.setText(getString(R.string.update_available, info.name));
-                groupUpdate.setVisibility(View.VISIBLE);
-                btnUpdateNow.requestFocus();
-            }
-
-            @Override
-            public void onNoUpdate() {
-                // nada a fazer
-            }
-        });
+        // Janela "Atualizar agora / Depois" (não força: "Depois" fecha e o app segue normal)
+        UpdateDialog.checkAndShow(this);
     }
 
     private void startUpdate() {

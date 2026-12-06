@@ -107,6 +107,16 @@ public final class CredentialStore {
 
     // ---------- Proteção dos valores ----------
 
+    /** Criptografa um texto (usado pelo ListStore). Lança erro se o Keystore não funcionar. */
+    static String seal(String plain) throws Exception {
+        return protect(plain);
+    }
+
+    /** Descriptografa um texto criado por {@link #seal}. */
+    static String unseal(String stored) throws Exception {
+        return unprotect(stored);
+    }
+
     private static String protect(String plain) throws Exception {
         if (plain == null) {
             plain = "";

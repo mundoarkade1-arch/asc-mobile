@@ -14,6 +14,9 @@ import android.widget.TextView;
 
 public class LoginActivity extends Activity {
 
+    /** Verdadeiro: veio de "Minhas listas > Adicionar lista" (campos vazios; a lista atual continua salva). */
+    public static final String EXTRA_ADD_LIST = "add_list";
+
     // Mais conexões ao mesmo tempo com o servidor (capas, guia e listas carregam em paralelo).
     // Só vale se for definido antes da primeira conexão do app.
     static {
@@ -35,6 +38,8 @@ public class LoginActivity extends Activity {
     private EditText etUser;
     private EditText etPass;
     private EditText etM3u;
+    private EditText etName;
+    private boolean addMode = false;
     private TextView tvStatus;
 
     // Aviso de atualização
@@ -63,7 +68,8 @@ public class LoginActivity extends Activity {
         // (O botão "Trocar login" da página inicial pede para mostrar esta tela.)
         CredentialStore.Credentials saved = CredentialStore.load(this);
         boolean forceLogin = getIntent().getBooleanExtra(HomeActivity.EXTRA_SHOW_LOGIN, false);
-        if (saved != null && !forceLogin) {
+        addMode = getIntent().getBooleanExtra(EXTRA_ADD_LIST, false);
+        if (saved != null && !forceLogin && !addMode) {
             startActivity(new Intent(this, HomeActivity.class));
             finish();
             return;
@@ -82,6 +88,7 @@ public class LoginActivity extends Activity {
         etUser = findViewById(R.id.et_user);
         etPass = findViewById(R.id.et_pass);
         etM3u = findViewById(R.id.et_m3u);
+        etName = findViewById(R.id.et_list_name);
         tvStatus = findViewById(R.id.tv_status);
 
         groupUpdate = findViewById(R.id.group_update);
@@ -109,8 +116,8 @@ public class LoginActivity extends Activity {
         etPass.setOnEditorActionListener(enterOnDone);
         etM3u.setOnEditorActionListener(enterOnDone);
 
-        // Preenche com o último login salvo (se houver).
-        if (saved != null) {
+        // Preenche com o último login salvo (se houver). Ao adicionar uma lista, começa vazio.
+        if (saved != null && !addMode) {
             etServer.setText(saved.server);
             etUser.setText(saved.user);
             etPass.setText(saved.pass);
@@ -127,24 +134,8 @@ public class LoginActivity extends Activity {
     // ---------- Atualização automática ----------
 
     private void checkForUpdate() {
-        Updater.checkAsync(this, new Updater.CheckListener() {
-            @Override
-            public void onUpdateAvailable(Updater.Info info) {
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
-                pendingUpdate = info;
-                tvUpdate.setTextColor(COLOR_OK);
-                tvUpdate.setText(getString(R.string.update_available, info.name));
-                groupUpdate.setVisibility(View.VISIBLE);
-                btnUpdateNow.requestFocus();
-            }
-
-            @Override
-            public void onNoUpdate() {
-                // nada a fazer
-            }
-        });
+        // Janela "Atualizar agora / Depois" (não força: "Depois" fecha e o app segue normal)
+        UpdateDialog.checkAndShow(this);
     }
 
     private void startUpdate() {
@@ -261,7 +252,12 @@ public class LoginActivity extends Activity {
             } else {
                 c = new CredentialStore.Credentials(usedMode, "", "", "", m3u.trim());
             }
-            CredentialStore.save(this, c);
+            // Guarda na lista de listas (e já deixa esta como a ativa)
+            if (ListStore.add(this, etName.getText().toString(), c) == null) {
+                showStatus("Você já tem " + ListStore.MAX_LISTS
+                        + " listas. Remova uma em Ajustes > Minhas listas.", COLOR_ERROR);
+                return;
+            }
             String enderecoUsado = (c.server + c.m3uUrl).toLowerCase();
             if (enderecoUsado.startsWith("http://")) {
                 android.widget.Toast.makeText(this,
@@ -269,7 +265,16 @@ public class LoginActivity extends Activity {
                         android.widget.Toast.LENGTH_LONG).show();
             }
             showStatus(getString(R.string.msg_ok), COLOR_OK);
-            startActivity(new Intent(this, HomeActivity.class));
+            if (addMode) {
+                // Lista nova: limpa imagens e guia da lista anterior e recomeça pela página inicial
+                ImageLoader.clear();
+                EpgCache.clear();
+                Intent home = new Intent(this, HomeActivity.class);
+                home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(home);
+            } else {
+                startActivity(new Intent(this, HomeActivity.class));
+            }
             finish();
             return;
         }
