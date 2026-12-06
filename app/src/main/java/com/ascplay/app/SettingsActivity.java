@@ -171,28 +171,30 @@ public class SettingsActivity extends Activity {
 
     // ---------- Minhas listas ----------
 
-    /** Mostra as listas salvas (a ativa leva uma bolinha), com a opção de adicionar outra. */
+    /** Mostra as listas salvas (a ativa fica em azul forte), com a opção de adicionar outra. */
     private void openListsMenu() {
         final java.util.List<ListStore.Entry> lists = ListStore.all(this);
         final String activeId = ListStore.activeId(this);
         final int n = lists.size();
         CharSequence[] labels = new CharSequence[n + 1];
+        int highlight = -1;
         for (int i = 0; i < n; i++) {
             ListStore.Entry e = lists.get(i);
-            labels[i] = (e.id.equals(activeId) ? "\u25CF " : "      ") + e.name;
+            boolean on = e.id.equals(activeId);
+            labels[i] = (on ? "\u25CF " : "") + e.name;
+            if (on) {
+                highlight = i;
+            }
         }
         labels[n] = "+ Adicionar lista";
-        new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-                .setTitle("Minhas listas (" + n + "/" + ListStore.MAX_LISTS + ")")
-                .setItems(labels, (d, which) -> {
+        ListsDialog.show(this, "Minhas listas (" + n + "/" + ListStore.MAX_LISTS + ")",
+                null, labels, highlight, "Fechar", which -> {
                     if (which < n) {
                         openListActions(lists.get(which), lists.get(which).id.equals(activeId));
                     } else {
                         addList(n);
                     }
-                })
-                .setNegativeButton("Fechar", (d, which) -> d.dismiss())
-                .show();
+                }, null);
     }
 
     /** Abre a tela de login para adicionar outra lista (a atual continua salva). */
@@ -208,14 +210,13 @@ public class SettingsActivity extends Activity {
     }
 
     /** O que fazer com uma lista: usar, remover ou voltar. */
-    private void openListActions(final ListStore.Entry entry, boolean isActive) {
+    private void openListActions(final ListStore.Entry entry, final boolean isActive) {
         final CharSequence[] items = isActive
                 ? new CharSequence[]{"Remover esta lista", "Voltar"}
                 : new CharSequence[]{"Usar esta lista", "Remover esta lista", "Voltar"};
         final int offset = isActive ? 0 : 1;
-        new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-                .setTitle(entry.name + (isActive ? " (em uso)" : ""))
-                .setItems(items, (d, which) -> {
+        ListsDialog.show(this, entry.name + (isActive ? " (em uso)" : ""), null, items,
+                isActive ? -1 : 0, null, which -> {
                     if (!isActive && which == 0) {
                         if (ListStore.activate(this, entry.id)) {
                             restartHome("Usando a lista: " + entry.name);
@@ -225,18 +226,20 @@ public class SettingsActivity extends Activity {
                     } else {
                         openListsMenu();
                     }
-                })
-                .show();
+                }, this::openListsMenu);
     }
 
     private void confirmRemoveList(final ListStore.Entry entry) {
-        AlertDialog dialog = new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
-                .setMessage("Remover a lista \"" + entry.name + "\"? O \"Continue assistindo\" dela também será apagado.")
-                .setNegativeButton("Cancelar", (d, which) -> openListsMenu())
-                .setPositiveButton("Remover", (d, which) -> removeList(entry))
-                .create();
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus());
-        dialog.show();
+        ListsDialog.show(this, "Remover lista?",
+                "Remover a lista \"" + entry.name + "\"? O \"Continue assistindo\" dela também será apagado.",
+                new CharSequence[]{"Remover", "Cancelar"}, 1, null,
+                which -> {
+                    if (which == 0) {
+                        removeList(entry);
+                    } else {
+                        openListsMenu();
+                    }
+                }, this::openListsMenu);
     }
 
     private void removeList(ListStore.Entry entry) {

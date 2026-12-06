@@ -177,8 +177,25 @@ public final class ListStore {
 
     // ---------- Nome ----------
 
-    /** Nome sugerido: o endereço do servidor (e o usuário) ou o endereço do link M3U. */
+    /**
+     * Nome mostrado quando a pessoa não escolhe um: só o usuário (ou "Lista M3U" / "Lista").
+     * Nunca usa servidor, senha ou link.
+     */
     public static String suggestName(CredentialStore.Credentials c) {
+        boolean m3u = CredentialStore.MODE_M3U.equals(c.mode);
+        String base;
+        if (m3u) {
+            base = "Lista M3U";
+        } else if (c.user == null || c.user.trim().isEmpty()) {
+            base = "Lista";
+        } else {
+            base = c.user.trim();
+        }
+        return cleanName(base);
+    }
+
+    /** Nome que versões antigas do app criavam (mostrava o servidor). Só para limpar listas velhas. */
+    private static String legacySuggestName(CredentialStore.Credentials c) {
         boolean m3u = CredentialStore.MODE_M3U.equals(c.mode);
         String host = hostOf(m3u ? c.m3uUrl : c.server);
         String base;
@@ -290,7 +307,12 @@ public final class ListStore {
                 CredentialStore.Credentials c = new CredentialStore.Credentials(mode,
                         o.optString("server", ""), o.optString("user", ""),
                         o.optString("pass", ""), o.optString("m3u", ""));
-                out.add(new Entry(id, cleanName(o.optString("name", "")), c));
+                String savedName = cleanName(o.optString("name", ""));
+                // Lista velha com nome automático que mostrava o servidor: troca pelo nome seguro
+                if (savedName.isEmpty() || savedName.equals(legacySuggestName(c))) {
+                    savedName = suggestName(c);
+                }
+                out.add(new Entry(id, savedName, c));
             }
         } catch (Exception e) {
             // Chave perdida ou dado corrompido: começa vazio (o login atual ainda vale).
