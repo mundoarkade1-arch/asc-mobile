@@ -1,5 +1,12 @@
 # Changelog
 
+## Canais ao vivo: bolinha, retomada e canais 24h (06/12/2026)
+- Novo: no lugar do texto "Carregando..." no alto, agora aparece só uma bolinha girando, flutuando no meio da tela.
+- Novo: se o canal ao vivo travar, cair ou o servidor fechar a conexão, o app reabre sozinho, do zero (até 3 vezes; na 2ª troca o formato .ts/.m3u8). Se ainda assim não responder, aparece "Canal indisponível no momento" no meio da tela, acima do botão de pausa, e o app continua tentando a cada 15 segundos. Quando o canal voltar, a mensagem some sozinha.
+- Novo: canais 24 horas (nome com "24h", "24 horas", "24/7") e canais adultos usam um ajuste mais paciente: mais reserva de vídeo (começa com 2 s e, depois de travar, junta 10 s), mais tempo de espera do servidor (eles demoram para iniciar) e sem aceleração para alcançar o "ao vivo".
+- Novo: se o endereço diz ".m3u8" mas o servidor manda vídeo direto (.ts), o app tenta como vídeo direto antes de desistir.
+- Mudou: no canal ao vivo, qualquer erro agora é tentado de novo (até 4 vezes) antes de avisar. Erros que repetir não resolve (endereço recusado 401/403/404, vídeo que o aparelho não decodifica) avisam logo.
+
 ## HTTP no IPTV (06/12/2026)
 - Corrigido: login, lista M3U e dados do servidor não aceitavam quando um endereço https mandava para um servidor http (comum em links curtos de lista). Agora aceitam, como o player já fazia. http continua liberado em todo o app.
 

@@ -173,6 +173,26 @@ public class MainActivity extends Activity {
     private boolean triedTs = false;
     // Canal ao vivo cujo endereço não tem ".m3u8": se o player não reconhecer o formato, tenta como HLS
     private boolean triedHlsMime = false;
+    // Canal ao vivo que o servidor entrega como vídeo direto, mesmo com endereço ".m3u8"
+    private boolean triedTsMime = false;
+    // Canal 24 horas (repete arquivos) ou adulto: usa mais reserva de vídeo e espera mais o servidor
+    private boolean loopProfile = false;
+    // Canal ao vivo travado: quantas vezes já reabriu do zero (zera depois de 30 s tocando bem)
+    private int stallRetries = 0;
+    private static final int MAX_STALL_RETRIES = 3;
+    // Canal indisponível: tentativas em segundo plano, a cada 15 s, com a mensagem na tela
+    private int bgRetries = 0;
+    private static final int MAX_BG_RETRIES = 40;
+    private static final long BG_RETRY_MS = 15000L;
+    private boolean playedOnce = false;
+    private boolean liveUnavailable = false;
+    private long bufferingSince = 0L;
+    private long readySince = 0L;
+    // Bolinha girando (sem texto) e mensagem de canal indisponível
+    private View loadingSpinner;
+    private TextView liveMessage;
+    private static final java.util.regex.Pattern LOOP_NAME = java.util.regex.Pattern.compile(
+            "(^|[^a-z0-9])24 ?(h|hs|hr|hrs|hora|horas)($|[^a-z0-9])|24 ?[/x] ?7|(^|[^a-z0-9])247($|[^a-z0-9])");
     // Resultado de cada formato tentado no canal ao vivo (só o código HTTP, nunca o endereço)
     private String failLog = "";
     private String forceMime = null;
@@ -205,6 +225,74 @@ public class MainActivity extends Activity {
                 player.prepare();
                 player.setPlayWhenReady(true);
             }
+        }
+    };
+
+    /** Refaz tudo: abre o canal ao vivo de novo, do zero. */
+    private final Runnable reloadPlay = new Runnable() {
+        @Override
+        public void run() {
+            if (player != null && !isFinishing() && !isDestroyed()) {
+                playCurrent();
+            }
+        }
+    };
+    /** Canal indisponível: tenta de novo de tempos em tempos, sem tirar a mensagem da tela. */
+    private final Runnable bgRetry = new Runnable() {
+        @Override
+        public void run() {
+            if (player == null || isFinishing() || isDestroyed() || !liveUnavailable
+                    || bgRetries >= MAX_BG_RETRIES) {
+                return;
+            }
+            bgRetries++;
+            triedTs = false;
+            triedHlsMime = false;
+            triedTsMime = false;
+            forceMime = null;
+            errorRetries = 0;
+            stallRetries = 0;
+            failLog = "";
+            playCurrent();
+        }
+    };
+    /** Vigia o canal ao vivo: se ficar carregando tempo demais, reabre sozinho. */
+    private final Runnable stallTick = new Runnable() {
+        @Override
+        public void run() {
+            if (player == null || isFinishing() || isDestroyed()) {
+                return;
+            }
+            if (item != null && item.kind == XtreamApi.Kind.LIVE) {
+                long now = SystemClock.elapsedRealtime();
+                int st = player.getPlaybackState();
+                if (st == Player.STATE_BUFFERING && player.getPlayWhenReady()) {
+                    readySince = 0L;
+                    if (bufferingSince == 0L) {
+                        bufferingSince = now;
+                    }
+                    // Depois que já tocou, travada de 10 s (24h: 15 s) já reabre; a primeira abertura espera mais
+                    long limit = playedOnce ? (loopProfile ? 15000L : 10000L)
+                            : (loopProfile ? 30000L : 20000L);
+                    if (now - bufferingSince > limit) {
+                        bufferingSince = 0L;
+                        onLiveStalled();
+                    }
+                } else {
+                    bufferingSince = 0L;
+                    if (st == Player.STATE_READY && player.getPlayWhenReady()) {
+                        if (readySince == 0L) {
+                            readySince = now;
+                        } else if (now - readySince > 30000L) {
+                            stallRetries = 0;
+                            bgRetries = 0;
+                        }
+                    } else {
+                        readySince = 0L;
+                    }
+                }
+            }
+            handler.postDelayed(this, 2000L);
         }
     };
 
@@ -310,6 +398,8 @@ public class MainActivity extends Activity {
 
         playerView = findViewById(R.id.player_view);
         status = findViewById(R.id.status);
+        loadingSpinner = findViewById(R.id.loading_spinner);
+        liveMessage = findViewById(R.id.live_message);
 
         // Encaixada (padrão): a imagem aparece inteira, com o placar, e podem sobrar barras pretas.
         // Expandida: a imagem preenche a tela toda e pode cortar as bordas.
@@ -1025,7 +1115,14 @@ public class MainActivity extends Activity {
         forceMime = null;
         errorRetries = 0;
         failLog = "";
-        playCurrent();
+        resetLiveState();
+        if (loopProfile != isLoopChannel(item.name)) {
+            // O canal novo precisa de outro ajuste de reserva: recria o player
+            releasePlayer();
+            startPlayer();
+        } else {
+            playCurrent();
+        }
         if (m3u) {
             // Lista M3U não tem guia: mostra só o nome do canal
             Toast.makeText(this, item.name, Toast.LENGTH_SHORT).show();
@@ -1128,6 +1225,8 @@ public class MainActivity extends Activity {
             return;
         }
         boolean liveNow = item != null && item.kind == XtreamApi.Kind.LIVE;
+        resetLiveState();
+        loopProfile = liveNow && isLoopChannel(item.name);
 
         // Memória do aparelho: define o tamanho máximo da reserva de vídeo e se o vídeo é limitado a 1080p.
         ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
@@ -1144,8 +1243,8 @@ public class MainActivity extends Activity {
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent(USER_AGENT)
                 .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(liveNow ? 8000 : 12000)
-                .setReadTimeoutMs(liveNow ? 10000 : 20000);
+                .setConnectTimeoutMs(liveNow ? (loopProfile ? 12000 : 8000) : 12000)
+                .setReadTimeoutMs(liveNow ? (loopProfile ? 20000 : 10000) : 20000);
 
         // Seleção de vídeo: até 4K/60 (TVs novas). O player escolhe a maior qualidade que a TV
         // aguenta e cabe na tela (setViewportSizeToPhysicalDisplaySize); não "inventa" qualidade.
@@ -1164,10 +1263,10 @@ public class MainActivity extends Activity {
         long bufferMb = Math.max(24L, Math.min(liveNow ? 48L : 160L, heapMb * (liveNow ? 25L : 35L) / 100L));
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
                 .setBufferDurationsMs(
-                        liveNow ? 15000 : 30000,   // mínimo que tenta manter
-                        liveNow ? 40000 : 120000,  // máximo guardado
-                        liveNow ? 1500 : 2000,     // para começar a tocar
-                        liveNow ? 5000 : 6000)     // para voltar depois de travar
+                        liveNow ? (loopProfile ? 25000 : 15000) : 30000,   // mínimo que tenta manter
+                        liveNow ? (loopProfile ? 60000 : 40000) : 120000,  // máximo guardado
+                        liveNow ? (loopProfile ? 2000 : 1500) : 2000,      // para começar a tocar
+                        liveNow ? (loopProfile ? 10000 : 5000) : 6000)     // para voltar depois de travar
                 .setTargetBufferBytes((int) (bufferMb * 1024L * 1024L))
                 .setPrioritizeTimeOverSizeThresholds(false)
                 .setBackBuffer(liveNow ? 0 : 10000, false)
@@ -1239,10 +1338,18 @@ public class MainActivity extends Activity {
             @Override
             public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_BUFFERING) {
-                    showStatus("Carregando...");
+                    showLoading();
                 } else if (state == Player.STATE_READY) {
                     errorRetries = 0;
-                    status.setVisibility(View.GONE);
+                    playedOnce = true;
+                    if (liveUnavailable) {
+                        liveUnavailable = false;
+                        handler.removeCallbacks(bgRetry);
+                    }
+                    if (liveMessage != null) {
+                        liveMessage.setVisibility(View.GONE);
+                    }
+                    hideLoading();
                     saveProgress();
                     rememberLiveFormat();
                     if (!queueStarted && channelQueue != null) {
@@ -1254,6 +1361,12 @@ public class MainActivity extends Activity {
                         showNowbar();
                     }
                 } else if (state == Player.STATE_ENDED) {
+                    // Ao vivo nunca "termina": o servidor fechou a conexão (comum na troca de arquivo
+                    // dos canais 24 horas). Abre de novo.
+                    if (isLive()) {
+                        onLiveStalled();
+                        return;
+                    }
                     skipButton.setVisibility(View.GONE);
                     // Terminou um filme ou episódio: marca como visto
                     saveFinished();
@@ -1279,8 +1392,12 @@ public class MainActivity extends Activity {
                         || httpCode == 429;
                 if (busy && errorRetries < MAX_ERROR_RETRIES && player != null) {
                     errorRetries++;
-                    showStatus("Servidor ocupado (" + httpCode + "). Tentando de novo ("
-                            + errorRetries + "/" + MAX_ERROR_RETRIES + ")...");
+                    if (isLive()) {
+                        showLoading();
+                    } else {
+                        showStatus("Servidor ocupado (" + httpCode + "). Tentando de novo ("
+                                + errorRetries + "/" + MAX_ERROR_RETRIES + ")...");
+                    }
                     handler.removeCallbacks(retryPlay);
                     handler.postDelayed(retryPlay, 1500L * errorRetries);
                     return;
@@ -1308,6 +1425,18 @@ public class MainActivity extends Activity {
                     player.prepare();
                     return;
                 }
+                // Ao vivo: o endereço diz ".m3u8" (ou já foi tentado como HLS), mas o servidor manda
+                // vídeo direto (.ts): tenta como vídeo direto.
+                boolean parseErr = ec == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
+                        || ec == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED;
+                if (isLive() && parseErr && !triedTsMime && streamUrl != null
+                        && (streamUrl.endsWith(".m3u8")
+                        || MimeTypes.APPLICATION_M3U8.equals(forceMime))) {
+                    triedTsMime = true;
+                    forceMime = MimeTypes.VIDEO_MP2T;
+                    playCurrent();
+                    return;
+                }
                 // Ao vivo: endereço sem ".m3u8" que o player não reconheceu: tenta como HLS.
                 if (item != null && item.kind == XtreamApi.Kind.LIVE && !triedHlsMime
                         && forceMime == null
@@ -1322,11 +1451,32 @@ public class MainActivity extends Activity {
                 boolean network = ec == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
                         || ec == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
                         || ec == PlaybackException.ERROR_CODE_IO_UNSPECIFIED;
-                if (network && errorRetries < MAX_ERROR_RETRIES && player != null) {
+                // Ao vivo: tenta de novo em qualquer erro, menos os que repetir não adianta
+                // (vídeo que o aparelho não decodifica; endereço recusado com 401, 403, 404...).
+                boolean liveNoRetry = ec == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
+                        || ec == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED
+                        || ec == PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED
+                        || (httpCode >= 400 && httpCode < 500 && httpCode != 408 && httpCode != 429);
+                boolean retryable = network || (isLive() && !liveNoRetry);
+                if (retryable && errorRetries < MAX_ERROR_RETRIES && player != null) {
                     errorRetries++;
-                    showStatus("Reconectando... (" + errorRetries + "/" + MAX_ERROR_RETRIES + ")");
-                    handler.removeCallbacks(retryPlay);
-                    handler.postDelayed(retryPlay, 1500L * errorRetries);
+                    if (isLive()) {
+                        showLoading();
+                    } else {
+                        showStatus("Reconectando... (" + errorRetries + "/" + MAX_ERROR_RETRIES + ")");
+                    }
+                    if (network) {
+                        handler.removeCallbacks(retryPlay);
+                        handler.postDelayed(retryPlay, 1500L * errorRetries);
+                    } else {
+                        handler.removeCallbacks(reloadPlay);
+                        handler.postDelayed(reloadPlay, 1500L * errorRetries);
+                    }
+                    return;
+                }
+                // Ao vivo: sem jeito por agora. Avisa e continua tentando em segundo plano.
+                if (isLive()) {
+                    showLiveUnavailable();
                     return;
                 }
                 // Não mostra a mensagem completa: ela pode conter o endereço com a senha.
@@ -1336,6 +1486,10 @@ public class MainActivity extends Activity {
         });
 
         playCurrent();
+
+        // Ao vivo: vigia travadas
+        handler.removeCallbacks(stallTick);
+        handler.postDelayed(stallTick, 2000L);
 
         // Filme e episódio: anota o minuto de tempos em tempos
         handler.removeCallbacks(saveTick);
@@ -1355,7 +1509,7 @@ public class MainActivity extends Activity {
         renderedFrameRate = -1;
         skipButton.setVisibility(View.GONE);
         showEpisodeLabel();
-        showStatus("Carregando...");
+        showLoading();
         MediaItem.Builder mediaBuilder = new MediaItem.Builder().setUri(Uri.parse(streamUrl));
         boolean liveStream = item != null && item.kind == XtreamApi.Kind.LIVE;
         fastFail = liveStream && item.url.isEmpty() && streamUrl.endsWith(".ts");
@@ -1366,7 +1520,7 @@ public class MainActivity extends Activity {
             // Ao vivo: se ficar para trás, acelera um pouquinho (até 3%) para voltar ao "ao vivo"
             mediaBuilder.setLiveConfiguration(new MediaItem.LiveConfiguration.Builder()
                     .setMinPlaybackSpeed(0.97f)
-                    .setMaxPlaybackSpeed(1.03f)
+                    .setMaxPlaybackSpeed(loopProfile ? 1.0f : 1.03f)
                     .build());
         }
         MediaItem media = mediaBuilder.build();
@@ -1525,6 +1679,9 @@ public class MainActivity extends Activity {
 
     private void releasePlayer() {
         handler.removeCallbacks(retryPlay);
+        handler.removeCallbacks(reloadPlay);
+        handler.removeCallbacks(bgRetry);
+        handler.removeCallbacks(stallTick);
         if (player != null) {
             playerView.setPlayer(null);
             player.release();
@@ -1533,8 +1690,97 @@ public class MainActivity extends Activity {
     }
 
     private void showStatus(String text) {
+        if (loadingSpinner != null) {
+            loadingSpinner.setVisibility(View.GONE);
+        }
         status.setText(text);
         status.setVisibility(View.VISIBLE);
+    }
+
+    private boolean isLive() {
+        return item != null && item.kind == XtreamApi.Kind.LIVE;
+    }
+
+    /** Só a bolinha girando, flutuando no meio da tela (sem texto). */
+    private void showLoading() {
+        status.setVisibility(View.GONE);
+        if (liveUnavailable) {
+            return; // a mensagem continua; as tentativas seguem em silêncio
+        }
+        if (loadingSpinner != null) {
+            loadingSpinner.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void hideLoading() {
+        if (loadingSpinner != null) {
+            loadingSpinner.setVisibility(View.GONE);
+        }
+        status.setVisibility(View.GONE);
+    }
+
+    /** "Canal indisponível no momento", um pouco acima do botão de pausa. Continua tentando. */
+    private void showLiveUnavailable() {
+        liveUnavailable = true;
+        hideLoading();
+        if (liveMessage != null) {
+            liveMessage.setVisibility(View.VISIBLE);
+        }
+        handler.removeCallbacks(bgRetry);
+        if (bgRetries < MAX_BG_RETRIES) {
+            handler.postDelayed(bgRetry, BG_RETRY_MS);
+        }
+    }
+
+    /** Canal ao vivo travou, caiu ou o servidor fechou a conexão: refaz tudo do zero. */
+    private void onLiveStalled() {
+        if (player == null || !isLive()) {
+            return;
+        }
+        stallRetries++;
+        if (stallRetries > MAX_STALL_RETRIES) {
+            player.stop();
+            showLiveUnavailable();
+            return;
+        }
+        // Na 2ª vez, troca o formato do canal do servidor (.ts <-> .m3u8)
+        if (stallRetries == 2 && item.url.isEmpty() && streamUrl != null) {
+            if (streamUrl.endsWith(".ts")) {
+                streamUrl = streamUrl.substring(0, streamUrl.length() - ".ts".length()) + ".m3u8";
+            } else if (streamUrl.endsWith(".m3u8")) {
+                streamUrl = streamUrl.substring(0, streamUrl.length() - ".m3u8".length()) + ".ts";
+            }
+        }
+        errorRetries = 0;
+        showLoading();
+        handler.removeCallbacks(reloadPlay);
+        handler.postDelayed(reloadPlay, 500L);
+    }
+
+    /** Zera o controle de travadas e some com a mensagem (canal novo, ou tela voltou a abrir). */
+    private void resetLiveState() {
+        stallRetries = 0;
+        bgRetries = 0;
+        bufferingSince = 0L;
+        readySince = 0L;
+        playedOnce = false;
+        liveUnavailable = false;
+        triedTsMime = false;
+        handler.removeCallbacks(bgRetry);
+        handler.removeCallbacks(reloadPlay);
+        if (liveMessage != null) {
+            liveMessage.setVisibility(View.GONE);
+        }
+    }
+
+    /** Canal 24 horas (arquivos repetidos em looping) ou adulto: precisa de mais reserva de vídeo. */
+    private static boolean isLoopChannel(String name) {
+        if (name == null) {
+            return false;
+        }
+        String n = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
+        return LOOP_NAME.matcher(n).find() || ParentalStore.isAdultName(name);
     }
 
     // ---------- Barra Agora / A seguir ----------
