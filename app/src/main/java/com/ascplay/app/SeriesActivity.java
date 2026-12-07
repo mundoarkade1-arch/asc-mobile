@@ -87,6 +87,8 @@ public class SeriesActivity extends Activity {
     private GridView gvEpisodes;
     // Caixa do aviso (a que guarda o tv_status)
     private View statusBox;
+    /** Série da última busca de episódios (usada pelo "tentar de novo"). */
+    private String retrySeriesId;
 
     // Todos os episódios (já em ordem), as temporadas que existem e os episódios mostrados agora
     private final List<XtreamApi.Episode> allEpisodes = new ArrayList<>();
@@ -232,6 +234,7 @@ public class SeriesActivity extends Activity {
     // ---------- Carregar os episódios ----------
 
     private void loadEpisodes(final String seriesId) {
+        retrySeriesId = seriesId;
         final String server = creds.server;
         final String user = creds.user;
         final String pass = creds.pass;
@@ -253,6 +256,10 @@ public class SeriesActivity extends Activity {
         }
         if (res == null) {
             showStatus("Não foi possível carregar. Confira a internet e o servidor.", COLOR_ERROR);
+            StatusRetry.attach(tvStatus, () -> {
+                showStatus("Carregando...", COLOR_NEUTRAL);
+                loadEpisodes(retrySeriesId);
+            });
             return;
         }
         if (res.isEmpty()) {
@@ -516,6 +523,7 @@ public class SeriesActivity extends Activity {
     }
 
     private void showStatus(String text, int color) {
+        StatusRetry.clear(tvStatus);
         tvStatus.setTextColor(color);
         tvStatus.setText(text);
         tvStatus.setVisibility(View.VISIBLE);

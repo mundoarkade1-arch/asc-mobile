@@ -4,6 +4,9 @@
     <color name="asc_bg">#0F1623</color>
     <color name="asc_blue">#2F7DFF</color>
     <color name="asc_blue_light">#5AAAFF</color>
+    <!-- Azul de fundo para texto branco (contraste 4,9:1) e o estado pressionado (6,6:1) -->
+    <color name="asc_blue_strong">#2569E8</color>
+    <color name="asc_blue_pressed">#1A56C4</color>
     <color name="asc_live">#FF4646</color>
     <color name="asc_text">#FFFFFF</color>
     <color name="asc_text2">#BED2F5</color>

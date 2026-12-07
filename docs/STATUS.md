@@ -1,7 +1,7 @@
 # Status
 
 Última atualização: 13/11/2026. Conversão de híbrido (Capacitor) para nativo só celular com Glass UI.
-**Ainda não compilado nem testado**: rodar o Actions e testar num celular.
+**Ainda não compilado nem testado**: rodar o Actions e testar num celular. (07/12/2026: foco de áudio no player, "tentar de novo" nas telas e azul com mais contraste; ver CHANGELOG.)
 
 ## Tela por tela
 - Home: cabeçalho (ícone, busca, atualizar), destaque (1º filme), Continue assistindo, Ao vivo agora,

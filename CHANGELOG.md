@@ -1,5 +1,14 @@
 # Changelog
 
+## Chave protegida, som do player e interface (07/12/2026)
+**Ainda não compilado nem testado: rode o "Gerar APK" e teste no celular (ver docs/SECURITY_TESTS.md).**
+- Corrigido (segurança): o fluxo `criar-chave.yml` do repositório ainda gravava a chave e as senhas em texto aberto. Agora o arquivo sai criptografado (`chaves.enc`) e o fluxo **falha se faltar o segredo `EXPORT_PASS`**. Crie esse segredo antes de rodar o fluxo.
+- Novo: `.gitignore` e `.github/dependabot.yml` (a versão anterior do ZIP não os trazia; arquivos com ponto costumam ficar de fora do upload).
+- Novo (player): o vídeo pausa sozinho numa ligação, quando outro app toca som e quando o fone é desconectado (foco de áudio). Não muda as regras de buffer, tentativas nem troca de canal.
+- Mudou (interface): o azul dos botões, chips selecionados, menu e selo HD/FHD ficou um pouco mais escuro (`asc_blue_strong`) para o texto branco ficar legível (contraste 4,9:1; antes 3,8:1). O botão pressionado ficou mais escuro em vez de mais claro (antes 2,4:1).
+- Mudou (interface): o item da lista de categorias ficou com 48dp de altura (antes 44dp), o mínimo recomendado para toque.
+- Novo (interface): quando uma tela não consegue carregar (Canais, Filmes, Séries, episódios, busca e a página inicial), a mensagem de erro agora diz "Toque aqui para tentar de novo" e o toque recarrega.
+
 ## Várias listas e janela de atualização (06/12/2026)
 - Novo: janela de atualização no meio da tela, com o fundo escurecido (e desfocado nos Androids que permitem). Dois botões: "Atualizar agora" e "Depois". Não força nada: "Depois" (ou voltar) fecha e o app segue normal; a janela só volta na próxima vez que o app for aberto. Ao atualizar, mostra a barra de andamento e, se falhar, "Tentar de novo". Aparece na página inicial e na tela de login; "Verificar atualização" em Ajustes também usa a janela.
 - Novo: várias listas (até 10). Em Ajustes > Minhas listas: ver as listas salvas (a que está em uso leva uma bolinha), trocar de lista, remover e "+ Adicionar lista". Na tela de login há o campo "Nome da lista (opcional)"; sem nome, o app usa o endereço do servidor.

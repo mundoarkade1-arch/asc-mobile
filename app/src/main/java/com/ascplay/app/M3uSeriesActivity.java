@@ -205,6 +205,10 @@ public class M3uSeriesActivity extends Activity {
         }
         if (res == null) {
             showStatus("Não foi possível carregar. Confira a internet e a lista.", COLOR_ERROR);
+            StatusRetry.attach(tvStatus, () -> {
+                showStatus("Carregando...", COLOR_NEUTRAL);
+                loadEpisodes();
+            });
             return;
         }
         if (res.isEmpty()) {
@@ -480,6 +484,7 @@ public class M3uSeriesActivity extends Activity {
     }
 
     private void showStatus(String text, int color) {
+        StatusRetry.clear(tvStatus);
         tvStatus.setTextColor(color);
         tvStatus.setText(text);
         tvStatus.setVisibility(View.VISIBLE);

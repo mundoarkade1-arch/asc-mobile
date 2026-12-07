@@ -173,6 +173,10 @@ public class SearchActivity extends Activity {
         if (found.isEmpty()) {
             if (failed) {
                 showStatus("Não foi possível buscar. Confira a internet e o login.", COLOR_ERROR);
+                StatusRetry.attach(tvStatus, () -> {
+                    showStatus("Buscando... na primeira vez pode demorar um pouco mais.", COLOR_NEUTRAL);
+                    startSearch();
+                });
             } else {
                 showStatus("Nada encontrado com esse nome.", COLOR_NEUTRAL);
             }
@@ -233,6 +237,7 @@ public class SearchActivity extends Activity {
     }
 
     private void showStatus(String text, int color) {
+        StatusRetry.clear(tvStatus);
         tvStatus.setTextColor(color);
         tvStatus.setText(text);
         tvStatus.setVisibility(View.VISIBLE);

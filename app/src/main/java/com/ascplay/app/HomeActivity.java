@@ -564,6 +564,7 @@ public class HomeActivity extends Activity {
         TextView[] states = {stLive, stMovie, stSeries};
         for (int i = 0; i < rails.length; i++) {
             rails[i].removeAllViews();
+            StatusRetry.clear(states[i]);
             states[i].setTextColor(COLOR_NEUTRAL);
             states[i].setText("Carregando...");
             states[i].setVisibility(View.VISIBLE);
@@ -580,6 +581,7 @@ public class HomeActivity extends Activity {
         if (items == null) {
             status.setTextColor(COLOR_ERROR);
             status.setText("Não foi possível carregar. Confira a internet e o servidor.");
+            StatusRetry.attach(status, this::reloadRails);
             return;
         }
         // Controle parental ligado: tira o que tem nome adulto

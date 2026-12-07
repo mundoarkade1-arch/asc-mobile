@@ -570,6 +570,7 @@ public class BrowseActivity extends Activity {
             loadFailed = true;
             if (items.isEmpty()) {
                 showStatus("Não foi possível carregar. Confira a internet e o servidor.", COLOR_ERROR);
+                StatusRetry.attach(tvStatus, this::refreshCurrent);
             } else {
                 Toast.makeText(this, "Não foi possível carregar mais itens.",
                         Toast.LENGTH_SHORT).show();
@@ -682,6 +683,7 @@ public class BrowseActivity extends Activity {
     // ---------- Ajudas ----------
 
     private void showStatus(String text, int color) {
+        StatusRetry.clear(tvStatus);
         tvStatus.setTextColor(color);
         tvStatus.setText(text);
         tvStatus.setVisibility(View.VISIBLE);

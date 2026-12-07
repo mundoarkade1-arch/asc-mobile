@@ -38,7 +38,7 @@ final class CategoryPicker {
     }
 
     private static final int COLOR_BACK = 0xFF0B1B32;
-    private static final int COLOR_BLUE = 0xFF2F7DFF;
+    private static final int COLOR_BLUE = 0xFF2569E8;
     private static final int COLOR_NEUTRAL = 0xFFBED2F5;
     private static final int FILTER_FROM = 8;
 

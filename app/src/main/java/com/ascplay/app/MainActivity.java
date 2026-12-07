@@ -1297,7 +1297,18 @@ public class MainActivity extends Activity {
                 .setEnableDecoderFallback(true)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF);
 
+        // Som: pede o "foco de áudio" ao Android. Assim o vídeo pausa sozinho numa ligação ou quando
+        // outro app toca som, e volta quando liberar. Também pausa se o fone for desconectado.
+        // (stallTick só conta trava com playWhenReady ligado, então pausa não reabre o canal.)
+        androidx.media3.common.AudioAttributes audioAttrs =
+                new androidx.media3.common.AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                        .build();
+
         player = new ExoPlayer.Builder(this, renderers)
+                .setAudioAttributes(audioAttrs, true)
+                .setHandleAudioBecomingNoisy(true)
                 .setTrackSelector(trackSelector)
                 .setLoadControl(loadControl)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(http, extractors)

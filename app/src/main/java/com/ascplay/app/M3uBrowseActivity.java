@@ -491,6 +491,7 @@ public class M3uBrowseActivity extends Activity {
             loadFailed = true;
             if (items.isEmpty()) {
                 showStatus("Não foi possível carregar. Confira a internet e a lista.", COLOR_ERROR);
+                StatusRetry.attach(tvStatus, this::refreshCurrent);
             } else {
                 Toast.makeText(this, "Não foi possível carregar mais itens.",
                         Toast.LENGTH_SHORT).show();
@@ -558,6 +559,7 @@ public class M3uBrowseActivity extends Activity {
     // ---------- Ajudas ----------
 
     private void showStatus(String text, int color) {
+        StatusRetry.clear(tvStatus);
         tvStatus.setTextColor(color);
         tvStatus.setText(text);
         tvStatus.setVisibility(View.VISIBLE);
