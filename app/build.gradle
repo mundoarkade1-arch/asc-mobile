@@ -44,4 +44,6 @@ dependencies {
     implementation "androidx.media3:media3-exoplayer-dash:$media3"
     implementation "androidx.media3:media3-ui:$media3"
     implementation 'androidx.core:core:1.15.0'
+    // Animação da tela de carregamento (passinhos)
+    implementation 'com.airbnb.android:lottie:6.6.2'
 }

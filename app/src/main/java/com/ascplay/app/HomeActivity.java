@@ -14,6 +14,9 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.airbnb.lottie.LottieAnimationView;
+import com.airbnb.lottie.LottieDrawable;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -130,6 +133,16 @@ public class HomeActivity extends Activity {
 
     private boolean focusDone = false;
 
+    // Tela de carregamento (passinhos): fica por cima até as faixas carregarem
+    private static final long SPLASH_MIN_MS = 1000;
+    private static final long SPLASH_MAX_MS = 25000;
+    private static final long SPLASH_FADE_MS = 350;
+    private View splash;
+    private LottieAnimationView splashWalk;
+    private long splashStart = 0;
+    private boolean splashHidden = true;
+    private int railsPending = 0;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -144,6 +157,7 @@ public class HomeActivity extends Activity {
         parentalSeen = ParentalStore.isEnabled(this);
 
         setContentView(R.layout.activity_home);
+        startSplash();
 
         groupContinue = findViewById(R.id.group_continue);
         railContinue = findViewById(R.id.rail_continue);
@@ -489,6 +503,11 @@ public class HomeActivity extends Activity {
 
     /** Busca as três faixas, de acordo com o tipo de login. */
     private void loadAllRails() {
+        // Servidor: 3 faixas (canais, filmes, séries). Lista M3U: 1 leitura traz as 3.
+        railsPending = isXtream() ? 3 : (isM3u() ? 1 : 0);
+        if (railsPending == 0) {
+            hideSplash();
+        }
         if (isXtream()) {
             loadRail(XtreamApi.Kind.LIVE, railLive, stLive);
             loadRail(XtreamApi.Kind.MOVIE, railMovie, stMovie);
@@ -520,6 +539,7 @@ public class HomeActivity extends Activity {
             runOnUiThread(() -> {
                 if (gen == railGen) {
                     showRail(kind, result, rail, status);
+                    railFinished();
                 }
             });
         }).start();
@@ -548,8 +568,57 @@ public class HomeActivity extends Activity {
                         railMovie, stMovie);
                 showRail(XtreamApi.Kind.SERIES, result == null ? null : result.series,
                         railSeries, stSeries);
+                railFinished();
             });
         }).start();
+    }
+
+    // ---------- Tela de carregamento (passinhos) ----------
+
+    /** Mostra os passinhos por cima de tudo. Some sozinha quando as listas terminam de carregar. */
+    private void startSplash() {
+        splash = findViewById(R.id.loading_overlay);
+        splashWalk = findViewById(R.id.loading_walk);
+        splashHidden = false;
+        splashStart = android.os.SystemClock.elapsedRealtime();
+        splash.setVisibility(View.VISIBLE);
+        splash.setAlpha(1f);
+        splashWalk.setRepeatCount(LottieDrawable.INFINITE);
+        splashWalk.playAnimation();
+        // Garantia: se algo demorar demais, libera o app mesmo assim (os avisos de erro ficam por baixo)
+        splash.postDelayed(this::hideSplash, SPLASH_MAX_MS);
+    }
+
+    /** Uma faixa terminou (com sucesso ou com erro). Quando todas terminam, os passinhos saem. */
+    private void railFinished() {
+        if (railsPending > 0) {
+            railsPending--;
+        }
+        if (railsPending == 0) {
+            hideSplash();
+        }
+    }
+
+    /** Passinhos param e a tela do app aparece (espera no mínimo 1 segundo para não piscar). */
+    private void hideSplash() {
+        if (splashHidden || splash == null) {
+            return;
+        }
+        splashHidden = true;
+        long wait = SPLASH_MIN_MS - (android.os.SystemClock.elapsedRealtime() - splashStart);
+        if (wait < 0) {
+            wait = 0;
+        }
+        splash.postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            splashWalk.pauseAnimation();
+            splash.animate().alpha(0f).setDuration(SPLASH_FADE_MS).withEndAction(() -> {
+                splashWalk.cancelAnimation();
+                splash.setVisibility(View.GONE);
+            }).start();
+        }, wait);
     }
 
     /** Apaga as faixas e busca tudo de novo (Atualizar, ou quando o controle parental muda). */
