@@ -19,10 +19,8 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Janela de categorias: abre de baixo para cima, com a lista para escolher (e um campo para
@@ -37,9 +35,9 @@ final class CategoryPicker {
         void onPick(int position);
     }
 
-    private static final int COLOR_BACK = 0xFF0B1B32;
-    private static final int COLOR_BLUE = 0xFF2569E8;
-    private static final int COLOR_NEUTRAL = 0xFFBED2F5;
+    private static final int COLOR_BACK = Ui.BG;
+    private static final int COLOR_BLUE = Ui.ACCENT;
+    private static final int COLOR_NEUTRAL = Ui.TEXT2;
     private static final int FILTER_FROM = 8;
 
     private CategoryPicker() {
@@ -47,11 +45,6 @@ final class CategoryPicker {
 
     private static int dp(Activity a, int v) {
         return Math.round(v * a.getResources().getDisplayMetrics().density);
-    }
-
-    private static String plain(String s) {
-        String n = Normalizer.normalize(s == null ? "" : s, Normalizer.Form.NFD);
-        return n.replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
     }
 
     static Dialog show(final Activity activity, String title, final List<String> labels,
@@ -63,10 +56,10 @@ final class CategoryPicker {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(activity, 16), dp(activity, 14), dp(activity, 16), dp(activity, 12));
         GradientDrawable rootBg = new GradientDrawable();
-        float r = dp(activity, 22);
+        float r = activity.getResources().getDimension(R.dimen.radius_panel);
         rootBg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
-        rootBg.setColor(COLOR_BACK);
-        rootBg.setStroke(dp(activity, 1), 0x6696B9EB);
+        rootBg.setColor(Ui.SURFACE);
+        rootBg.setStroke(dp(activity, 1), Ui.BORDER);
         root.setBackground(rootBg);
 
         // Título e botão de fechar
@@ -98,15 +91,15 @@ final class CategoryPicker {
         if (hasFilter) {
             filter = new EditText(activity);
             filter.setHint("Buscar categoria");
-            filter.setHintTextColor(0x99BED2F5);
+            filter.setHintTextColor(Ui.MUTED);
             filter.setTextColor(Color.WHITE);
             filter.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             filter.setSingleLine(true);
             filter.setPadding(dp(activity, 16), 0, dp(activity, 16), 0);
             GradientDrawable fbg = new GradientDrawable();
-            fbg.setCornerRadius(dp(activity, 24));
-            fbg.setColor(0x1FFFFFFF);
-            fbg.setStroke(dp(activity, 1), 0x9996B9EB);
+            fbg.setCornerRadius(activity.getResources().getDimension(R.dimen.radius_control));
+            fbg.setColor(Ui.SURFACE_HIGH);
+            fbg.setStroke(dp(activity, 1), Ui.BORDER);
             filter.setBackground(fbg);
             LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 46));
@@ -161,12 +154,12 @@ final class CategoryPicker {
                 tv.setTypeface(null, isSel ? android.graphics.Typeface.BOLD
                         : android.graphics.Typeface.NORMAL);
                 GradientDrawable bg = new GradientDrawable();
-                bg.setCornerRadius(dp(activity, 16));
+                bg.setCornerRadius(activity.getResources().getDimension(R.dimen.radius_control));
                 if (isSel) {
                     bg.setColor(COLOR_BLUE);
                 } else {
-                    bg.setColor(0x1FFFFFFF);
-                    bg.setStroke(dp(activity, 1), 0x4496B9EB);
+                    bg.setColor(Ui.SURFACE_HIGH);
+                    bg.setStroke(dp(activity, 1), Ui.BORDER);
                 }
                 tv.setBackground(bg);
                 return tv;
@@ -200,10 +193,10 @@ final class CategoryPicker {
 
                 @Override
                 public void afterTextChanged(Editable s) {
-                    String q = plain(s.toString()).trim();
+                    String q = SearchMatch.normalize(s.toString());
                     shown.clear();
                     for (int i = 0; i < labels.size(); i++) {
-                        if (q.isEmpty() || plain(labels.get(i)).contains(q)) {
+                        if (q.isEmpty() || SearchMatch.normalize(labels.get(i)).contains(q)) {
                             shown.add(i);
                         }
                     }

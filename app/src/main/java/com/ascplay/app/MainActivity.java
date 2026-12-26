@@ -923,8 +923,8 @@ public class MainActivity extends Activity {
     private android.graphics.drawable.Drawable glassCircle() {
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(0xB30B1B32);
-        bg.setStroke(dp(1), 0x6696B9EB);
+        bg.setColor(0xB3000000);
+        bg.setStroke(dp(1), Ui.BORDER);
         return new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0x33FFFFFF), bg, null);
     }

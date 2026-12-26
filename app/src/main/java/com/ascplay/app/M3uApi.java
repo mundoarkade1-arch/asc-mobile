@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -29,7 +30,7 @@ import java.util.regex.Pattern;
  * - page: uma página de itens de um tipo, de uma categoria ou de todas ("Ver mais").
  * - episodes: os episódios de UMA série, achados pelo título (tela da série).
  * - search: os itens de um tipo cujo nome combina com o que a pessoa digitou (busca).
- * - searchStream: igual à search, mas avisa cada resultado assim que o acha (M11b).
+ * - searchAll: busca canais, filmes e séries numa leitura só.
  *
  * Faz acesso à rede: NUNCA chamar na thread principal.
  * Os endereços dos vídeos costumam conter usuário e senha: nunca mostrar nem registrar em log.
@@ -248,85 +249,62 @@ public final class M3uApi {
     }
 
     /**
-     * Busca por nome: lê a lista linha por linha e guarda só os itens do tipo pedido cujo
-     * nome tem todas as palavras de "query" (sem ligar para maiúsculas nem acentos).
-     * Para ao juntar "limit" itens. Séries são comparadas e mostradas pelo título (sem
-     * "S01E03"), um item por série. Se skipAdult for verdadeiro, itens adultos (pelo nome
-     * ou pela categoria) são pulados. A lista inteira nunca fica na memória.
-     * (Agora usa searchStream por dentro; o resultado é o mesmo de antes.)
+     * Busca por nome nos três tipos de uma vez, lendo a lista UMA vez só.
+     * Devolve um grupo por tipo, na ordem canais, filmes, séries. Se a leitura falhar no meio
+     * depois de achar algo, termina sem erro. NUNCA chamar na thread principal.
      */
-    public static List<XtreamApi.Item> search(String m3uUrl, XtreamApi.Kind kind, String query,
-                                              boolean skipAdult, int limit)
-            throws IOException {
-        final List<XtreamApi.Item> out = new ArrayList<>();
-        searchStream(m3uUrl, kind, query, skipAdult, limit, item -> {
-            out.add(item);
-            return true;
-        });
-        return out;
-    }
-
-    /**
-     * M11b: igual à busca acima, mas AVISA cada resultado assim que o acha (pelo listener),
-     * sem esperar a lista inteira. Para ao juntar "limit" itens ou quando o listener devolver
-     * false. Se a leitura falhar no meio depois de achar algo, termina sem erro (como a busca
-     * antiga). Roda na thread de quem chamou: NUNCA chamar na thread principal.
-     *
-     * Primeiro confere se o nome completo tem as palavras (conta barata); só os que passam
-     * são classificados (conta pesada). O título da série é um pedaço do nome completo.
-     */
-    public static void searchStream(String m3uUrl, XtreamApi.Kind kind, String query,
-                                    boolean skipAdult, int limit,
-                                    XtreamApi.ResultListener listener) throws IOException {
-        final String[] words = XtreamApi.searchWords(query);
-        if (words.length == 0) {
-            return;
+    static List<SearchMatch.Ranked<XtreamApi.Item>> searchAll(String m3uUrl, String query,
+            boolean skipAdult, int limit, BooleanSupplier cancelled) throws IOException {
+        final String q = SearchMatch.normalize(query);
+        final String[] words = q.split(" ");
+        final XtreamApi.Kind[] kinds = {XtreamApi.Kind.LIVE, XtreamApi.Kind.MOVIE,
+                XtreamApi.Kind.SERIES};
+        final List<SearchMatch.Ranked<XtreamApi.Item>> out = new ArrayList<>();
+        for (int i = 0; i < kinds.length; i++) {
+            out.add(new SearchMatch.Ranked<>(limit));
         }
         final HashSet<String> seenSeries = new HashSet<>();
-        final int[] found = {0};
         try {
             readList(m3uUrl, reader -> walk(reader, (url, grp, name, icon, tvgId, counter) -> {
-                // Filtro rápido: se o nome completo não tem as palavras, nenhum tipo serve.
-                if (!XtreamApi.matchesWords(name, words)) {
+                if (cancelled.getAsBoolean()) {
+                    return false;
+                }
+                // Filtro rápido: se o nome completo não serve, nenhum tipo serve.
+                String full = SearchMatch.normalize(name);
+                boolean fuzzy = out.get(0).wantsFuzzy() || out.get(1).wantsFuzzy()
+                        || out.get(2).wantsFuzzy();
+                if (SearchMatch.score(full, q, words, fuzzy) == SearchMatch.NO) {
                     return true;
                 }
-                if (classify(url, grp, name) != kind) {
+                XtreamApi.Kind kind = classify(url, grp, name);
+                int slot = kind == XtreamApi.Kind.LIVE ? 0 : kind == XtreamApi.Kind.MOVIE ? 1 : 2;
+                SearchMatch.Ranked<XtreamApi.Item> group = out.get(slot);
+                String shown = kind == XtreamApi.Kind.SERIES ? seriesTitle(name) : name;
+                int score = SearchMatch.score(SearchMatch.normalize(shown), q, words,
+                        group.wantsFuzzy());
+                if (score == SearchMatch.NO || (skipAdult && (ParentalStore.isAdultCategory(grp)
+                        || ParentalStore.isAdultName(name)))) {
                     return true;
                 }
-                String shownName = name;
                 if (kind == XtreamApi.Kind.SERIES) {
-                    shownName = seriesTitle(name);
-                    if (!XtreamApi.matchesWords(shownName, words)) {
-                        return true;
-                    }
-                }
-                if (skipAdult && (ParentalStore.isAdultCategory(grp)
-                        || ParentalStore.isAdultName(name))) {
-                    return true;
-                }
-                XtreamApi.Item item;
-                if (kind == XtreamApi.Kind.SERIES) {
-                    if (!seenSeries.add(shownName.toLowerCase(Locale.ROOT))) {
+                    if (!seenSeries.add(shown.toLowerCase(Locale.ROOT))) {
                         return true;
                     }
                     // Série: sem endereço próprio. Os episódios são buscados quando a série abrir.
-                    item = new XtreamApi.Item(kind, String.valueOf(counter), cut(shownName),
-                            icon, grp, "", "");
+                    group.add(score, new XtreamApi.Item(kind, String.valueOf(counter), cut(shown),
+                            icon, grp, "", ""));
                 } else {
-                    item = new XtreamApi.Item(kind, String.valueOf(counter), cut(shownName),
-                            icon, grp, tvgId, "", url);
+                    group.add(score, new XtreamApi.Item(kind, String.valueOf(counter), cut(shown),
+                            icon, grp, tvgId, "", url));
                 }
-                found[0]++;
-                if (!listener.onItem(item)) {
-                    return false;
-                }
-                return found[0] < limit;
+                return true;
             }));
         } catch (IOException e) {
-            if (found[0] == 0) {
+            if (out.get(0).size() + out.get(1).size() + out.get(2).size() == 0) {
                 throw e;
             }
         }
+        return out;
     }
 
     // ---------- Leitura da lista ----------

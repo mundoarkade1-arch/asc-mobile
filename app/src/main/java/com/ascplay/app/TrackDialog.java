@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
 import android.util.DisplayMetrics;
 import android.view.KeyEvent;
 import android.view.View;
@@ -34,11 +33,9 @@ import java.util.Locale;
  */
 public final class TrackDialog {
 
-    private static final int COLOR_PANEL = 0xFF14233D;
-    private static final int COLOR_BORDER = 0xFF22406B;
-    private static final int COLOR_WHITE = 0xFFFFFFFF;
-    private static final int COLOR_NEUTRAL = 0xFFBED2F5;
-    private static final int COLOR_ON = 0xFF4ADE80;
+    private static final int COLOR_WHITE = Ui.TEXT;
+    private static final int COLOR_NEUTRAL = Ui.TEXT2;
+    private static final int COLOR_ON = Ui.OK;
 
     private TrackDialog() {
     }
@@ -96,11 +93,7 @@ public final class TrackDialog {
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(activity, 26);
         root.setPadding(pad, pad, pad, pad);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(COLOR_PANEL);
-        bg.setCornerRadius(dp(activity, 12));
-        bg.setStroke(dp(activity, 2), COLOR_BORDER);
-        root.setBackground(bg);
+        root.setBackground(Ui.panel(activity));
 
         TextView title = new TextView(activity);
         title.setText("Áudio e legendas");

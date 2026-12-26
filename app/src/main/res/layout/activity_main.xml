@@ -15,7 +15,7 @@
         app:show_fastforward_button="false"
         app:show_previous_button="false"
         app:show_next_button="false"
-        app:played_color="#2F7DFF"
+        app:played_color="@color/asc_accent"
         app:scrubber_color="#FFFFFF"
         app:buffered_color="#59FFFFFF"
         app:unplayed_color="#47FFFFFF"
@@ -67,7 +67,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="#CC0B1B32"
+        android:background="#E60B1220"
         android:clickable="false"
         android:focusable="false"
         android:orientation="horizontal"
@@ -89,7 +89,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#BED2F5"
+                android:textColor="@color/asc_text2"
                 android:textSize="18sp" />
 
             <TextView
@@ -126,7 +126,7 @@
                     android:layout_weight="1"
                     android:max="100"
                     android:progress="0"
-                    android:progressTint="#2F7DFF"
+                    android:progressTint="@color/asc_accent"
                     android:progressBackgroundTint="#4A4245" />
 
                 <TextView
@@ -148,7 +148,7 @@
             android:ellipsize="end"
             android:gravity="end"
             android:maxLines="2"
-            android:textColor="#BED2F5"
+            android:textColor="@color/asc_text2"
             android:textSize="20sp" />
     </LinearLayout>
 

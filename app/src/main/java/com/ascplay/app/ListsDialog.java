@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
@@ -44,11 +43,7 @@ public final class ListsDialog {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(activity, 22), dp(activity, 24), dp(activity, 22), dp(activity, 20));
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xF22A4A7C, 0xF20B1B32});
-        bg.setCornerRadius(dp(activity, 26));
-        bg.setStroke(dp(activity, 1), 0x9996B9EB);
-        card.setBackground(bg);
+        card.setBackground(Ui.panel(activity));
 
         TextView t = new TextView(activity);
         t.setText(title);
@@ -62,7 +57,7 @@ public final class ListsDialog {
         if (message != null && !message.isEmpty()) {
             TextView m = new TextView(activity);
             m.setText(message);
-            m.setTextColor(0xFFBED2F5);
+            m.setTextColor(Ui.TEXT2);
             m.setTextSize(15);
             m.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
@@ -110,7 +105,7 @@ public final class ListsDialog {
             Button close = new Button(activity);
             close.setText(closeLabel);
             close.setAllCaps(false);
-            close.setTextColor(0xFFBED2F5);
+            close.setTextColor(Ui.TEXT2);
             close.setTextSize(15);
             close.setBackgroundColor(Color.TRANSPARENT);
             close.setOnClickListener(v -> dialog.cancel());
@@ -165,11 +160,7 @@ public final class ListsDialog {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(activity, 22), dp(activity, 24), dp(activity, 22), dp(activity, 20));
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xF22A4A7C, 0xF20B1B32});
-        bg.setCornerRadius(dp(activity, 26));
-        bg.setStroke(dp(activity, 1), 0x9996B9EB);
-        card.setBackground(bg);
+        card.setBackground(Ui.panel(activity));
 
         TextView t = new TextView(activity);
         t.setText(title);
@@ -183,7 +174,7 @@ public final class ListsDialog {
         if (message != null && !message.isEmpty()) {
             TextView m = new TextView(activity);
             m.setText(message);
-            m.setTextColor(0xFFBED2F5);
+            m.setTextColor(Ui.TEXT2);
             m.setTextSize(15);
             m.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
@@ -195,7 +186,7 @@ public final class ListsDialog {
         final android.widget.EditText et = new android.widget.EditText(activity);
         et.setBackgroundResource(R.drawable.bg_field);
         et.setHint(hint);
-        et.setHintTextColor(0xFF8FA6CC);
+        et.setHintTextColor(Ui.MUTED);
         et.setTextColor(Color.WHITE);
         et.setTextSize(16);
         et.setSingleLine(true);
@@ -234,7 +225,7 @@ public final class ListsDialog {
         Button cancel = new Button(activity);
         cancel.setText("Cancelar");
         cancel.setAllCaps(false);
-        cancel.setTextColor(0xFFBED2F5);
+        cancel.setTextColor(Ui.TEXT2);
         cancel.setTextSize(15);
         cancel.setBackgroundColor(Color.TRANSPARENT);
         cancel.setOnClickListener(v -> dialog.cancel());

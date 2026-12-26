@@ -62,13 +62,13 @@ public class SeriesActivity extends Activity {
     /** Posição do episódio escolhido dentro da lista. */
     public static final String EXTRA_LIST_INDEX = "list_index";
 
-    private static final int COLOR_NEUTRAL = 0xFFBED2F5;
-    private static final int COLOR_ERROR = 0xFFFF6B78;
-    private static final int COLOR_PLOT = 0xFFE6EEFB;
+    private static final int COLOR_NEUTRAL = Ui.TEXT2;
+    private static final int COLOR_ERROR = Ui.ERROR;
+    private static final int COLOR_PLOT = Ui.TEXT;
     // Cores dos episódios na grade
-    private static final int COLOR_WATCHED = 0xFF5AAAFF;
-    private static final int COLOR_CURRENT = 0xFF4ADE80;
-    private static final int COLOR_TODO = 0xFFFFFFFF;
+    private static final int COLOR_WATCHED = Ui.ACCENT_LIGHT;
+    private static final int COLOR_CURRENT = Ui.OK;
+    private static final int COLOR_TODO = Ui.TEXT;
 
     private CredentialStore.Credentials creds;
     private String seriesName = "";

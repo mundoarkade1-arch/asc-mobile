@@ -26,10 +26,10 @@ public final class PinDialog {
         void onCancel();
     }
 
-    private static final int COLOR_WHITE = 0xFFFFFFFF;
-    private static final int COLOR_NEUTRAL = 0xFFBED2F5;
-    private static final int COLOR_ERROR = 0xFFFF6B78;
-    private static final int COLOR_BACK = 0xFF0B1B32;
+    private static final int COLOR_WHITE = Ui.TEXT;
+    private static final int COLOR_NEUTRAL = Ui.TEXT2;
+    private static final int COLOR_ERROR = Ui.ERROR;
+    private static final int COLOR_BACK = Ui.BG;
 
     private final Activity activity;
     private final Listener listener;
@@ -151,7 +151,8 @@ public final class PinDialog {
         b.setAllCaps(false);
         b.setTextColor(COLOR_WHITE);
         b.setTextSize(label.length() == 1 ? 22 : 17);
-        b.setBackgroundResource(R.drawable.bg_button);
+        b.setBackgroundResource(R.drawable.bg_glass_pill);
+        b.setStateListAnimator(null);
         b.setMinWidth(0);
         b.setMinHeight(0);
         b.setMinimumWidth(0);

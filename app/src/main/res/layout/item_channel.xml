@@ -82,8 +82,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="AGORA"
-            android:textColor="@color/asc_blue_light"
+            android:text="Agora"
+            android:textColor="@color/asc_accent_light"
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />

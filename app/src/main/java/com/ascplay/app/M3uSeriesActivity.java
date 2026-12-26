@@ -58,12 +58,12 @@ import java.util.Map;
  */
 public class M3uSeriesActivity extends Activity {
 
-    private static final int COLOR_NEUTRAL = 0xFFBED2F5;
-    private static final int COLOR_ERROR = 0xFFFF6B78;
+    private static final int COLOR_NEUTRAL = Ui.TEXT2;
+    private static final int COLOR_ERROR = Ui.ERROR;
     // Cores dos episódios na grade
-    private static final int COLOR_WATCHED = 0xFF5AAAFF;
-    private static final int COLOR_CURRENT = 0xFF4ADE80;
-    private static final int COLOR_TODO = 0xFFFFFFFF;
+    private static final int COLOR_WATCHED = Ui.ACCENT_LIGHT;
+    private static final int COLOR_CURRENT = Ui.OK;
+    private static final int COLOR_TODO = Ui.TEXT;
     // Limite de texto (em letras) dos endereços mandados ao player de uma vez
     private static final int MAX_LIST_CHARS = 100000;
 

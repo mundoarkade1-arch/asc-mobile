@@ -1,7 +1,6 @@
 package com.ascplay.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -78,10 +77,10 @@ public class HomeActivity extends Activity {
     public static final String EXTRA_SHOW_LOGIN = "show_login";
 
     private static final int LIMIT = 10;
-    private static final int COLOR_NEUTRAL = 0xFFBED2F5;
-    private static final int COLOR_ERROR = 0xFFFF6B78;
-    private static final int COLOR_OK = 0xFF4ADE80;
-    private static final int COLOR_WHITE = 0xFFFFFFFF;
+    private static final int COLOR_NEUTRAL = Ui.TEXT2;
+    private static final int COLOR_ERROR = Ui.ERROR;
+    private static final int COLOR_OK = Ui.OK;
+    private static final int COLOR_WHITE = Ui.TEXT;
 
     private CredentialStore.Credentials creds;
 
@@ -200,7 +199,7 @@ public class HomeActivity extends Activity {
         findViewById(R.id.more_live).setOnClickListener(v -> openSection(XtreamApi.Kind.LIVE));
         findViewById(R.id.more_movie).setOnClickListener(v -> openSection(XtreamApi.Kind.MOVIE));
         findViewById(R.id.more_series).setOnClickListener(v -> openSection(XtreamApi.Kind.SERIES));
-        findViewById(R.id.btn_search_home).setOnClickListener(v -> openSearchChooser());
+        findViewById(R.id.btn_search_home).setOnClickListener(v -> SearchActivity.open(this));
         navLive.setOnClickListener(v -> openSection(XtreamApi.Kind.LIVE));
         navMovie.setOnClickListener(v -> openSection(XtreamApi.Kind.MOVIE));
         navSeries.setOnClickListener(v -> openSection(XtreamApi.Kind.SERIES));
@@ -211,16 +210,6 @@ public class HomeActivity extends Activity {
         });
 
         loadAllRails();
-
-        // Pesquisa rápida: monta os índices de busca em segundo plano (só login por servidor)
-        if (CredentialStore.MODE_XTREAM.equals(creds.mode)) {
-            final CredentialStore.Credentials c = creds;
-            navHome.postDelayed(() -> {
-                if (!isFinishing() && !isDestroyed()) {
-                    SearchIndex.prebuildAsync(this, c.server, c.user, c.pass);
-                }
-            }, 6000);
-        }
 
         checkForUpdate();
     }
@@ -783,35 +772,6 @@ public class HomeActivity extends Activity {
         ImageLoader.load((ImageView) findViewById(R.id.iv_banner), item.icon);
         findViewById(R.id.btn_banner_play).setOnClickListener(v -> openItem(item));
         findViewById(R.id.banner_featured).setVisibility(View.VISIBLE);
-    }
-
-    /** Pesquisa a partir da Home: escolhe onde buscar e abre o teclado do celular. */
-    private void openSearchChooser() {
-        final String[] labels = {"Canais", "Filmes", "Séries"};
-        final XtreamApi.Kind[] kinds = {XtreamApi.Kind.LIVE, XtreamApi.Kind.MOVIE,
-                XtreamApi.Kind.SERIES};
-        new AlertDialog.Builder(this).setTitle("Pesquisar em")
-                .setItems(labels, (d, which) -> {
-                    final XtreamApi.Kind k = kinds[which];
-                    SearchKeyboard.show(this, "Buscar " + labels[which].toLowerCase(),
-                            new SearchKeyboard.Listener() {
-                                @Override
-                                public void onSearch(String text) {
-                                    if (isFinishing() || isDestroyed()) {
-                                        return;
-                                    }
-                                    Intent i = new Intent(HomeActivity.this, SearchActivity.class);
-                                    i.putExtra(EXTRA_KIND, k.name());
-                                    i.putExtra(SearchActivity.EXTRA_QUERY, text);
-                                    startActivity(i);
-                                }
-
-                                @Override
-                                public void onCancel() {
-                                    // saiu sem buscar
-                                }
-                            });
-                }).show();
     }
 
     private static String firstLetter(String name) {

@@ -14,11 +14,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 /**
  * Busca categorias e itens (canais, filmes, séries) no servidor Xtream.
@@ -185,7 +183,6 @@ public final class XtreamApi {
     private static final String USER_AGENT = "Mozilla/5.0 (Linux; Android 12; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
     // M11: regra preparada uma vez só (antes era recriada a cada item na busca).
-    private static final Pattern MARKS = Pattern.compile("\\p{M}+");
 
     private XtreamApi() {
     }
@@ -296,75 +293,6 @@ public final class XtreamApi {
     }
 
     /**
-     * Busca por nome: lê a lista do tipo pedido aos poucos e guarda só os itens cujo nome
-     * tem todas as palavras de "query" (sem ligar para maiúsculas nem acentos).
-     * Para ao juntar "limit" itens. Se skipAdult for verdadeiro, itens com nome adulto
-     * são pulados. A lista inteira nunca fica na memória.
-     * (Agora usa searchStream por dentro; o resultado é o mesmo de antes.)
-     */
-    public static List<Item> search(String server, String user, String pass, Kind kind,
-                                    String query, boolean skipAdult, int limit)
-            throws IOException {
-        final List<Item> out = new ArrayList<>();
-        searchStream(server, user, pass, kind, query, skipAdult, limit, item -> {
-            out.add(item);
-            return true;
-        });
-        return out;
-    }
-
-    /**
-     * M11b: igual à busca acima, mas AVISA cada resultado assim que o acha (pelo listener),
-     * sem esperar a lista inteira. Para ao juntar "limit" itens ou quando o listener devolver
-     * false. Roda na thread de quem chamou: NUNCA chamar na thread principal.
-     */
-    public static void searchStream(String server, String user, String pass, Kind kind,
-                                    String query, boolean skipAdult, int limit,
-                                    ResultListener listener) throws IOException {
-        String[] words = searchWords(query);
-        if (words.length == 0) {
-            return;
-        }
-        String url = apiUrl(server, user, pass, itemsAction(kind));
-        HttpURLConnection conn = open(url);
-        try {
-            checkOk(conn);
-            JsonReader r = reader(conn);
-            try {
-                if (r.peek() != JsonToken.BEGIN_ARRAY) {
-                    throw new IOException("resposta invalida");
-                }
-                r.beginArray();
-                int found = 0;
-                while (r.hasNext() && found < limit) {
-                    if (r.peek() != JsonToken.BEGIN_OBJECT) {
-                        r.skipValue();
-                        continue;
-                    }
-                    Item item = readItem(r, kind);
-                    if (item == null) {
-                        continue;
-                    }
-                    if (!matchesWords(item.name, words)) {
-                        continue;
-                    }
-                    if (skipAdult && ParentalStore.isAdultName(item.name)) {
-                        continue;
-                    }
-                    found++;
-                    if (!listener.onItem(item)) {
-                        return;
-                    }
-                }
-            } finally {
-                closeQuietly(r);
-            }
-        } finally {
-            conn.disconnect();
-        }
-    }
-
-    /**
      * M11c: lê a lista INTEIRA do tipo pedido (sem filtro) aos poucos e avisa cada item
      * pelo listener. Serve para montar o índice da busca em arquivo (SearchIndex).
      * Nada fica na memória: cada item é entregue e esquecido. Para quando o listener
@@ -401,52 +329,6 @@ public final class XtreamApi {
         } finally {
             conn.disconnect();
         }
-    }
-
-    /** Separa o texto da busca em palavras (sem acento e em minúsculas). */
-    static String[] searchWords(String query) {
-        String n = normalizeText(query);
-        if (n.isEmpty()) {
-            return new String[0];
-        }
-        return n.split("\\s+");
-    }
-
-    /** Diz se o nome tem todas as palavras da busca. */
-    static boolean matchesWords(String name, String[] words) {
-        if (name == null || words == null || words.length == 0) {
-            return false;
-        }
-        String n = normalizeText(name);
-        for (String w : words) {
-            if (!n.contains(w)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Tira acentos e passa para minúsculas. M11: se o texto só tem letras simples (ASCII),
-     * pula a conta pesada do Normalizer. O resultado é o mesmo de antes.
-     * M11c: deixou de ser private para o SearchIndex usar.
-     */
-    static String normalizeText(String s) {
-        if (s == null) {
-            return "";
-        }
-        boolean ascii = true;
-        for (int i = 0; i < s.length(); i++) {
-            if (s.charAt(i) > 127) {
-                ascii = false;
-                break;
-            }
-        }
-        if (ascii) {
-            return s.toLowerCase(Locale.ROOT).trim();
-        }
-        String d = Normalizer.normalize(s, Normalizer.Form.NFD);
-        return MARKS.matcher(d).replaceAll("").toLowerCase(Locale.ROOT).trim();
     }
 
     /**

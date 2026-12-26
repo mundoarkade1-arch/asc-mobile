@@ -33,7 +33,7 @@ public class MovieActivity extends Activity {
     /** Endereço da capa do item (já conhecido da lista). Pode vir vazio. */
     public static final String EXTRA_ICON = "icon";
 
-    private static final int COLOR_NEUTRAL = 0xFFBED2F5;
+    private static final int COLOR_NEUTRAL = Ui.TEXT2;
 
     private ImageView ivCover;
     private TextView tvTitle;
@@ -210,7 +210,7 @@ public class MovieActivity extends Activity {
         if (d.plot.isEmpty()) {
             tvPlot.setText("Sem sinopse para este filme.");
         } else {
-            tvPlot.setTextColor(0xFFE6EEFB);
+            tvPlot.setTextColor(Ui.TEXT);
             tvPlot.setText(d.plot);
         }
     }

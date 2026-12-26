@@ -17,9 +17,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Ajustes"
-            android:textColor="@color/asc_text"
-            android:textSize="@dimen/title_text"
-            android:textStyle="bold" />
+            style="@style/Asc.Title" />
 
         <ListView
             android:id="@+id/lv_settings"

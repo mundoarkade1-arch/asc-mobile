@@ -7,12 +7,10 @@
     android:padding="@dimen/screen_pad_h">
 
     <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Continue assistindo"
-        android:textColor="@color/asc_text"
-        android:textSize="@dimen/title_text"
-        android:textStyle="bold" />
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Continue assistindo"
+            style="@style/Asc.Title" />
 
     <TextView
         android:id="@+id/tv_continue_status"

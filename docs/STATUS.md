@@ -10,7 +10,7 @@
   (`CategoryChips`, adultos por último com cadeado/PIN). Canais = cards (`item_channel.xml`,
   `ChannelRow`) com selo HD/FHD/SD, AGORA com barra, A SEGUIR; 24h = barra esmaecida.
   Filmes/séries = grade de 3 colunas.
-- Busca: `SearchKeyboard` abre janela com o teclado do celular.
+- Busca: `SearchActivity.open` (Home e abas) procura canais, filmes e séries juntos; regras em `SearchMatch`.
 - Player (`MainActivity`): paisagem, ⋮ Opções, deslizar troca canal.
 
 ## Decisões

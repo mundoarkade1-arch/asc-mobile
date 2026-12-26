@@ -3,7 +3,6 @@ package com.ascplay.app;
 import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -33,12 +32,10 @@ import java.util.Locale;
  */
 public final class EpgDialog {
 
-    private static final int COLOR_PANEL = 0xFF14233D;
-    private static final int COLOR_BORDER = 0xFF22406B;
-    private static final int COLOR_WHITE = 0xFFFFFFFF;
-    private static final int COLOR_NEUTRAL = 0xFFBED2F5;
-    private static final int COLOR_ERROR = 0xFFFF6B78;
-    private static final int COLOR_NOW = 0xFF4ADE80;
+    private static final int COLOR_WHITE = Ui.TEXT;
+    private static final int COLOR_NEUTRAL = Ui.TEXT2;
+    private static final int COLOR_ERROR = Ui.ERROR;
+    private static final int COLOR_NOW = Ui.OK;
 
     private EpgDialog() {
     }
@@ -59,11 +56,7 @@ public final class EpgDialog {
         boolean compact = ScreenFit.heightDp(activity) < 400f;
         int pad = dp(activity, compact ? 14 : 26);
         root.setPadding(pad, pad, pad, pad);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(COLOR_PANEL);
-        bg.setCornerRadius(dp(activity, 12));
-        bg.setStroke(dp(activity, 2), COLOR_BORDER);
-        root.setBackground(bg);
+        root.setBackground(Ui.panel(activity));
 
         TextView label = new TextView(activity);
         label.setText("Programação");

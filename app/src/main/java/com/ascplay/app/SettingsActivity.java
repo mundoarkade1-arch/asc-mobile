@@ -47,9 +47,9 @@ public class SettingsActivity extends Activity {
     private static final int ROW_CLEAR_DATA = 5;
     private static final int ROW_COUNT = 6;
 
-    private static final int COLOR_WHITE = 0xFFFFFFFF;
-    private static final int COLOR_ERROR = 0xFFFF6B78;
-    private static final int COLOR_OK = 0xFF4ADE80;
+    private static final int COLOR_WHITE = Ui.TEXT;
+    private static final int COLOR_ERROR = Ui.ERROR;
+    private static final int COLOR_OK = Ui.OK;
 
     private ListView lvSettings;
     private TextView tvDetail;
@@ -139,7 +139,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void confirmClearData() {
-        AlertDialog dialog = new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setMessage("Isso apaga tudo: continuar assistindo, assistidos e favoritos. "
                         + "Deseja continuar?")
                 .setNegativeButton("Cancelar", (d, which) -> d.dismiss())
@@ -429,7 +429,7 @@ public class SettingsActivity extends Activity {
 
     private void openParentalMenu() {
         final boolean on = ParentalStore.isEnabled(this);
-        AlertDialog.Builder b = new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK);
+        AlertDialog.Builder b = new AlertDialog.Builder(this);
         if (on) {
             b.setTitle("Controle parental: ativo");
             b.setItems(new CharSequence[]{"Trocar senha", "Desativar controle parental", "Voltar"},

@@ -13,6 +13,7 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * M11c: índice de busca em ARQUIVO (servidor Xtream).
@@ -35,7 +36,7 @@ public final class SearchIndex {
         boolean isCancelled();
     }
 
-    /** Validade do índice: 6 horas (o ASC Mobile monta o índice em segundo plano ao abrir). Para mudar, mude só este número. */
+    /** Validade do índice: 6 horas. Para mudar, mude só este número. */
     private static final long TTL_MS = 6L * 60L * 60L * 1000L;
     /** Teto de itens e de tamanho do arquivo. */
     private static final int MAX_ITEMS = 400000;
@@ -43,111 +44,82 @@ public final class SearchIndex {
     private static final String DIR = "search_index";
     private static final String SEP = "\t";
 
-    private static final Object BUILD_LOCK = new Object();
-
     private SearchIndex() {
     }
 
     /**
-     * Busca por nome no índice (montando-o antes, se não existir ou estiver velho).
-     * Avisa cada resultado pelo listener; para ao juntar "limit" itens ou quando o
-     * listener devolver false. A regra de comparação é a mesma da busca antiga.
+     * Busca por nome no índice de um tipo, montando-o antes se não existir. Um índice velho é
+     * usado assim mesmo (resposta na hora); chame refreshIfStale depois de mostrar o resultado.
+     * Itens das categorias em "blockedCategories" (ou com nome adulto, se skipAdult) ficam fora.
      */
-    public static void search(Context ctx, String server, String user, String pass,
-                              XtreamApi.Kind kind, String query, boolean skipAdult,
-                              int limit, Cancel cancel, XtreamApi.ResultListener listener)
-            throws IOException {
-        String[] words = XtreamApi.searchWords(query);
-        if (words.length == 0) {
-            return;
+    static SearchMatch.Ranked<XtreamApi.Item> search(Context ctx, String server, String user,
+            String pass, XtreamApi.Kind kind, String query, boolean skipAdult,
+            Set<String> blockedCategories, int limit, Cancel cancel) throws IOException {
+        SearchMatch.Ranked<XtreamApi.Item> out = new SearchMatch.Ranked<>(limit);
+        String q = SearchMatch.normalize(query);
+        if (q.isEmpty()) {
+            return out;
         }
+        String[] words = q.split(" ");
         File file = fileFor(ctx, server, user, kind);
-        if (!isFresh(file)) {
-            build(file, server, user, pass, kind, cancel);
+        if (!file.exists() || file.length() == 0) {
+            try {
+                build(file, server, user, pass, kind, cancel);
+            } catch (IOException indexError) {
+                // Não deu para gravar o índice (lista enorme ou pouco espaço): procura direto
+                // no servidor, sem arquivo.
+                XtreamApi.streamAll(server, user, pass, kind, item -> {
+                    int score = SearchMatch.score(SearchMatch.normalize(item.name), q, words,
+                            out.wantsFuzzy());
+                    if (score != SearchMatch.NO && !blockedCategories.contains(item.categoryId)
+                            && !(skipAdult && ParentalStore.isAdultName(item.name))) {
+                        out.add(score, item);
+                    }
+                    return cancel == null || !cancel.isCancelled();
+                });
+                return out;
+            }
         }
-        if (cancel != null && cancel.isCancelled()) {
-            return;
+        if ((cancel != null && cancel.isCancelled()) || !file.exists()) {
+            return out;
         }
-        if (!file.exists()) {
-            return;
-        }
-        BufferedReader in = new BufferedReader(
-                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8), 65536);
-        try {
-            int found = 0;
+        try (BufferedReader in = new BufferedReader(
+                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8), 65536)) {
             int count = 0;
             String line;
-            while (found < limit && (line = in.readLine()) != null) {
-                count++;
-                if ((count & 1023) == 0 && cancel != null && cancel.isCancelled()) {
-                    return;
+            while ((line = in.readLine()) != null) {
+                if ((++count & 1023) == 0 && cancel != null && cancel.isCancelled()) {
+                    break;
                 }
-                // O nome é o último campo: confere o nome ANTES de separar os campos
-                // (só separa quando acha; a busca fica bem mais rápida).
+                // O nome já normalizado é o último campo: só separa os campos quando serve.
                 int lastTab = line.lastIndexOf('\t');
                 if (lastTab < 0) {
                     continue;
                 }
-                String name = line.substring(lastTab + 1);
-                if (!XtreamApi.matchesWords(name, words)) {
-                    continue;
-                }
-                if (skipAdult && ParentalStore.isAdultName(name)) {
+                int score = SearchMatch.score(line.substring(lastTab + 1), q, words,
+                        out.wantsFuzzy());
+                if (score == SearchMatch.NO) {
                     continue;
                 }
                 String[] f = line.split(SEP, -1);
-                if (f.length < 6) {
+                if (f.length < 7 || (skipAdult && ParentalStore.isAdultName(f[5]))
+                        || blockedCategories.contains(f[2])) {
                     continue;
                 }
-                XtreamApi.Item item = new XtreamApi.Item(kind, f[0], name, f[1], f[2], f[3], f[4]);
-                found++;
-                if (!listener.onItem(item)) {
-                    return;
-                }
-            }
-        } finally {
-            try {
-                in.close();
-            } catch (IOException ignored) {
-                // nada a fazer
+                out.add(score, new XtreamApi.Item(kind, f[0], f[5], f[1], f[2], f[3], f[4]));
             }
         }
+        return out;
     }
 
-    /**
-     * Monta, em segundo plano, os índices de canais, filmes e séries que faltam ou estão velhos,
-     * para a primeira pesquisa já ser rápida. Falha em silêncio (a busca monta sozinha depois).
-     * Pode ser chamado na thread principal: roda numa thread própria, de prioridade baixa.
-     */
-    public static void prebuildAsync(final Context ctx, final String server, final String user,
-                                     final String pass) {
-        // DESLIGADO de propósito: baixar a lista inteira (canais, filmes e séries) em segundo plano
-        // disputava internet e processador com o vídeo e deixava canais, filmes e séries lentos.
-        // O índice agora só é montado na primeira pesquisa (SearchIndex.search).
-        if (true) {
-            return;
+    /** Refaz o índice se ele passou da validade. Falha em silêncio: o antigo continua valendo. */
+    static void refreshIfStale(Context ctx, String server, String user, String pass,
+                               XtreamApi.Kind kind, Cancel cancel) {
+        try {
+            build(fileFor(ctx, server, user, kind), server, user, pass, kind, cancel);
+        } catch (IOException ignored) {
+            // sem rede: fica o índice antigo
         }
-        final Context app = ctx.getApplicationContext();
-        Thread t = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                XtreamApi.Kind[] kinds = {XtreamApi.Kind.LIVE, XtreamApi.Kind.MOVIE,
-                        XtreamApi.Kind.SERIES};
-                for (XtreamApi.Kind k : kinds) {
-                    try {
-                        File f = fileFor(app, server, user, k);
-                        if (!isFresh(f)) {
-                            build(f, server, user, pass, k, null);
-                        }
-                    } catch (Exception e) {
-                        // sem rede ou lista enorme: a pesquisa tenta de novo quando for usada
-                    }
-                }
-            }
-        }, "search-prebuild");
-        t.setPriority(Thread.MIN_PRIORITY);
-        t.setDaemon(true);
-        t.start();
     }
 
     /** Apaga todos os índices (para usar, por exemplo, em "Trocar de lista"). */
@@ -174,7 +146,8 @@ public final class SearchIndex {
 
     private static void build(File file, String server, String user, String pass,
                               XtreamApi.Kind kind, final Cancel cancel) throws IOException {
-        synchronized (BUILD_LOCK) {
+        // Uma trava por arquivo: canais, filmes e séries podem ser montados ao mesmo tempo.
+        synchronized (file.getPath().intern()) {
             // Outra busca pode ter montado o índice enquanto esta esperava.
             if (isFresh(file)) {
                 return;
@@ -201,7 +174,8 @@ public final class SearchIndex {
                         }
                         String line = item.id + SEP + clean(item.icon) + SEP
                                 + clean(item.categoryId) + SEP + clean(item.epgId) + SEP
-                                + clean(item.ext) + SEP + clean(item.name) + "\n";
+                                + clean(item.ext) + SEP + clean(item.name) + SEP
+                                + SearchMatch.normalize(item.name) + "\n";
                         try {
                             out.write(line);
                         } catch (IOException e) {
@@ -256,7 +230,7 @@ public final class SearchIndex {
 
     private static File fileFor(Context ctx, String server, String user, XtreamApi.Kind kind) {
         File dir = new File(ctx.getApplicationContext().getCacheDir(), DIR);
-        return new File(dir, sha1(server + "|" + user + "|" + kind.name()) + ".idx");
+        return new File(dir, sha1(server + "|" + user + "|" + kind.name()) + ".idx2");
     }
 
     private static String sha1(String text) {

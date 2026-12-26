@@ -44,13 +44,6 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Olá, bem-vindo"
-                        android:textColor="@color/asc_text2"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
                         android:text="ASC Mobile"
                         android:textColor="@color/asc_text"
                         android:textSize="24sp"
@@ -58,27 +51,21 @@
                 </LinearLayout>
 
                 <ImageView
-                    android:id="@+id/nav_refresh"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="@drawable/bg_glass_pill"
-                    android:clickable="true"
-                    android:contentDescription="Atualizar lista"
-                    android:focusable="true"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_refresh" />
+            android:id="@+id/nav_refresh"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="Atualizar lista"
+            android:src="@drawable/ic_refresh"
+            style="@style/Asc.IconButton" />
 
                 <ImageView
-                    android:id="@+id/btn_search_home"
-                    android:layout_width="64dp"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_glass_pill"
-                    android:clickable="true"
-                    android:contentDescription="Pesquisar"
-                    android:focusable="true"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_search" />
+            android:id="@+id/btn_search_home"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:contentDescription="Pesquisar"
+            android:src="@drawable/ic_search"
+            style="@style/Asc.IconButton" />
             </LinearLayout>
 
             <LinearLayout
@@ -105,27 +92,21 @@
                     android:orientation="horizontal">
 
                     <Button
-                        android:id="@+id/btn_update_now"
-                        android:layout_width="0dp"
-                        android:layout_height="@dimen/btn_min_h"
-                        android:layout_marginEnd="8dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_button"
-                        android:text="@string/btn_update_now"
-                        android:textAllCaps="false"
-                        android:textColor="@color/asc_text"
-                        android:textSize="@dimen/btn_text" />
+            android:id="@+id/btn_update_now"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/btn_min_h"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:text="@string/btn_update_now"
+            style="@style/Asc.Button" />
 
                     <Button
-                        android:id="@+id/btn_update_later"
-                        android:layout_width="0dp"
-                        android:layout_height="@dimen/btn_min_h"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_glass_pill"
-                        android:text="@string/btn_update_later"
-                        android:textAllCaps="false"
-                        android:textColor="@color/asc_text"
-                        android:textSize="@dimen/btn_text" />
+            android:id="@+id/btn_update_later"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/btn_min_h"
+            android:layout_weight="1"
+            android:text="@string/btn_update_later"
+            style="@style/Asc.Button.Secondary" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -165,17 +146,13 @@
                         android:textStyle="bold" />
 
                     <Button
-                        android:id="@+id/btn_banner_play"
-                        android:layout_width="wrap_content"
-                        android:layout_height="@dimen/btn_min_h"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_button"
-                        android:minWidth="140dp"
-                        android:text="Assistir"
-                        android:textAllCaps="false"
-                        android:textColor="@color/asc_text"
-                        android:textSize="@dimen/btn_text"
-                        android:textStyle="bold" />
+            android:id="@+id/btn_banner_play"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/btn_min_h"
+            android:layout_marginTop="10dp"
+            android:minWidth="140dp"
+            android:text="Assistir"
+            style="@style/Asc.Button" />
                 </LinearLayout>
             </FrameLayout>
 
@@ -187,14 +164,12 @@
                 android:visibility="gone">
 
                 <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
-                    android:layout_marginBottom="8dp"
-                    android:text="Continue assistindo"
-                    android:textColor="@color/asc_text"
-                    android:textSize="@dimen/section_text"
-                    android:textStyle="bold" />
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"
+            android:text="Continue assistindo"
+            style="@style/Asc.Section" />
 
                 <HorizontalScrollView
                     android:layout_width="match_parent"
@@ -221,34 +196,27 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Ao vivo agora"
-                    android:textColor="@color/asc_text"
-                    android:textSize="@dimen/section_text"
-                    android:textStyle="bold" />
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Ao vivo agora"
+            style="@style/Asc.Section" />
 
                 <TextView
-                    android:id="@+id/more_live"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:text="Ver todos"
-                    android:textColor="@color/asc_blue_light"
-                    android:textSize="14sp" />
+            android:id="@+id/more_live"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="Ver todos"
+            style="@style/Asc.Link" />
             </LinearLayout>
 
             <TextView
-                android:id="@+id/st_live"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="4dp"
-                android:text="Carregando..."
-                android:textColor="@color/asc_text2"
-                android:textSize="14sp" />
+            android:id="@+id/st_live"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="4dp"
+            android:text="Carregando..."
+            style="@style/Asc.Note" />
 
             <HorizontalScrollView
                 android:layout_width="match_parent"
@@ -274,34 +242,27 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Filmes em alta"
-                    android:textColor="@color/asc_text"
-                    android:textSize="@dimen/section_text"
-                    android:textStyle="bold" />
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Filmes em alta"
+            style="@style/Asc.Section" />
 
                 <TextView
-                    android:id="@+id/more_movie"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:text="Ver todos"
-                    android:textColor="@color/asc_blue_light"
-                    android:textSize="14sp" />
+            android:id="@+id/more_movie"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="Ver todos"
+            style="@style/Asc.Link" />
             </LinearLayout>
 
             <TextView
-                android:id="@+id/st_movie"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="4dp"
-                android:text="Carregando..."
-                android:textColor="@color/asc_text2"
-                android:textSize="14sp" />
+            android:id="@+id/st_movie"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="4dp"
+            android:text="Carregando..."
+            style="@style/Asc.Note" />
 
             <HorizontalScrollView
                 android:layout_width="match_parent"
@@ -327,34 +288,27 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Séries em alta"
-                    android:textColor="@color/asc_text"
-                    android:textSize="@dimen/section_text"
-                    android:textStyle="bold" />
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Séries em alta"
+            style="@style/Asc.Section" />
 
                 <TextView
-                    android:id="@+id/more_series"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:text="Ver todos"
-                    android:textColor="@color/asc_blue_light"
-                    android:textSize="14sp" />
+            android:id="@+id/more_series"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="Ver todos"
+            style="@style/Asc.Link" />
             </LinearLayout>
 
             <TextView
-                android:id="@+id/st_series"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="4dp"
-                android:text="Carregando..."
-                android:textColor="@color/asc_text2"
-                android:textSize="14sp" />
+            android:id="@+id/st_series"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="4dp"
+            android:text="Carregando..."
+            style="@style/Asc.Note" />
 
             <HorizontalScrollView
                 android:layout_width="match_parent"

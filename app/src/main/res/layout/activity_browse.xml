@@ -19,25 +19,20 @@
             android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/tv_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:singleLine="true"
-                android:textColor="@color/asc_text"
-                android:textSize="@dimen/title_text"
-                android:textStyle="bold" />
+            android:id="@+id/tv_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:singleLine="true"
+            style="@style/Asc.Title" />
 
             <ImageView
-                android:id="@+id/nav_refresh"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:contentDescription="Atualizar lista"
-                android:focusable="true"
-                android:padding="12dp"
-                android:src="@drawable/ic_refresh" />
+            android:id="@+id/nav_refresh"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="Atualizar lista"
+            android:src="@drawable/ic_refresh"
+            style="@style/Asc.IconButton" />
         </LinearLayout>
 
         <TextView
@@ -93,6 +88,14 @@
                 android:layout_height="wrap_content"
                 android:visibility="gone" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_count"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:visibility="gone"
+            style="@style/Asc.Note" />
 
         <FrameLayout
             android:layout_width="match_parent"

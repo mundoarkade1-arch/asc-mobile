@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_selected="true">
-        <shape android:shape="rectangle"><solid android:color="@color/asc_blue_strong" /><corners android:radius="30dp" /></shape>
+        <shape android:shape="rectangle"><solid android:color="@color/asc_accent" /><corners android:radius="@dimen/radius_control" /></shape>
     </item>
     <item android:state_focused="true">
-        <shape android:shape="rectangle"><solid android:color="#3DFFFFFF" /><corners android:radius="30dp" /></shape>
+        <shape android:shape="rectangle"><solid android:color="@color/asc_surface_high" /><corners android:radius="@dimen/radius_control" /></shape>
     </item>
     <item android:state_pressed="true">
-        <shape android:shape="rectangle"><solid android:color="#33FFFFFF" /><corners android:radius="30dp" /></shape>
+        <shape android:shape="rectangle"><solid android:color="@color/asc_surface_high" /><corners android:radius="@dimen/radius_control" /></shape>
     </item>
     <item>
-        <shape android:shape="rectangle"><solid android:color="#00000000" /><corners android:radius="30dp" /></shape>
+        <shape android:shape="rectangle"><solid android:color="#00000000" /><corners android:radius="@dimen/radius_control" /></shape>
     </item>
 </selector>

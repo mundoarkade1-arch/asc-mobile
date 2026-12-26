@@ -71,11 +71,7 @@ public final class UpdateDialog {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(dp(activity, 24), dp(activity, 28), dp(activity, 24), dp(activity, 22));
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xF22A4A7C, 0xF20B1B32});
-        bg.setCornerRadius(dp(activity, 26));
-        bg.setStroke(dp(activity, 1), 0x9996B9EB);
-        card.setBackground(bg);
+        card.setBackground(Ui.panel(activity));
 
         // Ícone em círculo azul
         IconCircle icon = new IconCircle(activity);
@@ -91,7 +87,7 @@ public final class UpdateDialog {
         final TextView sub = text(activity,
                 (ver.isEmpty() ? "" : ver + "\n")
                         + "Atualize para ter as melhorias e correções mais novas.",
-                15, 0xFFBED2F5, false);
+                15, Ui.TEXT2, false);
         LinearLayout.LayoutParams slp = wrap();
         slp.topMargin = dp(activity, 8);
         card.addView(sub, slp);
@@ -162,7 +158,7 @@ public final class UpdateDialog {
             later.setEnabled(false);
             bar.setVisibility(View.VISIBLE);
             bar.setIndeterminate(true);
-            sub.setTextColor(0xFFBED2F5);
+            sub.setTextColor(Ui.TEXT2);
             sub.setText("Baixando a atualização...");
 
             Updater.downloadAndInstallAsync(activity, info, new Updater.InstallListener() {
@@ -195,7 +191,7 @@ public final class UpdateDialog {
                         return;
                     }
                     bar.setVisibility(View.GONE);
-                    sub.setTextColor(0xFFFF6B78);
+                    sub.setTextColor(Ui.ERROR);
                     sub.setText(message);
                     now.setText("Tentar de novo");
                     now.setEnabled(true);
@@ -255,7 +251,7 @@ public final class UpdateDialog {
             super(a);
             GradientDrawable circle = new GradientDrawable();
             circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(0xFF2F7DFF);
+            circle.setColor(Ui.ACCENT);
             setBackground(circle);
             setImageResource(R.drawable.ic_refresh);
             setColorFilter(Color.WHITE);

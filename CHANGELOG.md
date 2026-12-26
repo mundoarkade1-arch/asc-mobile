@@ -1,5 +1,13 @@
 # Changelog
 
+## Busca única e visual padronizado (26/12/2026)
+**Ainda não testado num celular: rode o "Gerar APK" e teste.**
+- Busca: um toque abre o teclado e procura canais, filmes e séries juntos, cada um com o selo "Ao vivo", "Filme" ou "Série". Melhores resultados primeiro; entende nome sem hífen e um erro de digitação. Dá para refazer a busca na própria tela.
+- Busca mais rápida: os três tipos em paralelo; o índice guarda o nome já preparado; índice antigo responde na hora e é refeito depois. Na lista M3U, uma leitura só.
+- Controle parental: a busca no servidor agora também esconde o que está em categoria adulta.
+- Visual: um só conjunto de cores (`asc_colors.xml` e `Ui.java`), cantos e estilos (`styles.xml`) em telas e janelas. Saiu a saudação da página inicial.
+- Teste novo: `sh tests/check.sh`.
+
 ## Chave protegida, som do player e interface (07/12/2026)
 **Ainda não compilado nem testado: rode o "Gerar APK" e teste no celular (ver docs/SECURITY_TESTS.md).**
 - Corrigido (segurança): o fluxo `criar-chave.yml` do repositório ainda gravava a chave e as senhas em texto aberto. Agora o arquivo sai criptografado (`chaves.enc`) e o fluxo **falha se faltar o segredo `EXPORT_PASS`**. Crie esse segredo antes de rodar o fluxo.

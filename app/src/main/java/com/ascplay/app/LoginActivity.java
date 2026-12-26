@@ -25,9 +25,9 @@ public class LoginActivity extends Activity {
     }
 
 
-    private static final int COLOR_NEUTRAL = 0xFFFFFFFF;
-    private static final int COLOR_ERROR = 0xFFFF6B78;
-    private static final int COLOR_OK = 0xFF4ADE80;
+    private static final int COLOR_NEUTRAL = Ui.TEXT;
+    private static final int COLOR_ERROR = Ui.ERROR;
+    private static final int COLOR_OK = Ui.OK;
 
     private Button btnXtream;
     private Button btnM3u;

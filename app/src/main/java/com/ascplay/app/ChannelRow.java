@@ -22,9 +22,9 @@ final class ChannelRow {
 
     private static final Pattern QUALITY = Pattern.compile("\\b(4K|FHD|HD|SD)\\b");
     private static final Pattern H24 = Pattern.compile("\\b24\\s?H(S|ORAS)?\\b");
-    private static final int BLUE_LIGHT = 0xFF5AAAFF;
-    private static final int WHITE = 0xFFFFFFFF;
-    private static final int SOFT = 0xFFBED2F5;
+    private static final int BLUE_LIGHT = Ui.ACCENT_LIGHT;
+    private static final int WHITE = Ui.TEXT;
+    private static final int SOFT = Ui.TEXT2;
 
     private ChannelRow() {
     }
@@ -92,7 +92,7 @@ final class ChannelRow {
             if (epg.nextTitle != null && !epg.nextTitle.isEmpty() && epg.nextStart > 0) {
                 String hour = new SimpleDateFormat("HH:mm", Locale.getDefault())
                         .format(new Date(epg.nextStart));
-                SpannableStringBuilder sb = new SpannableStringBuilder("A SEGUIR");
+                SpannableStringBuilder sb = new SpannableStringBuilder("A seguir");
                 sb.setSpan(new ForegroundColorSpan(BLUE_LIGHT), 0, sb.length(),
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 sb.setSpan(new StyleSpan(Typeface.BOLD), 0, sb.length(),

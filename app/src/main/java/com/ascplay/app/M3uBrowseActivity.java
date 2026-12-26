@@ -58,8 +58,8 @@ public class M3uBrowseActivity extends Activity {
     private static final int PAGE = 60;
     private static final int MAX_ITEMS = 5000;
     private static final int LOAD_AHEAD = 24;
-    private static final int COLOR_NEUTRAL = 0xFFBED2F5;
-    private static final int COLOR_ERROR = 0xFFFF6B78;
+    private static final int COLOR_NEUTRAL = Ui.TEXT2;
+    private static final int COLOR_ERROR = Ui.ERROR;
     private static final String LOCK = "\uD83D\uDD12 ";
 
     private CredentialStore.Credentials creds;
@@ -135,12 +135,11 @@ public class M3uBrowseActivity extends Activity {
         // Botão "Pesquisar" fixo: sempre à vista, acima da lista de categorias (R4-1).
         // Foco: do botão, baixo vai à lista; do alto da lista, cima volta ao botão.
         btnSearch.setVisibility(View.VISIBLE);
-        btnSearch.setText(kind == XtreamApi.Kind.LIVE ? "Pesquisar canal"
-                : kind == XtreamApi.Kind.MOVIE ? "Pesquisar filme" : "Pesquisar série");
+        btnSearch.setText("Pesquisar");
         btnSearch.setNextFocusDownId(R.id.btn_categories);
         btnCategories.setNextFocusUpId(R.id.btn_search_top);
         btnCategories.setOnClickListener(v -> openCategoryPicker());
-        btnSearch.setOnClickListener(v -> openSearch());
+        btnSearch.setOnClickListener(v -> SearchActivity.open(this));
 
         // Menu à esquerda (ícone e nome)
         NavBar.bind(this, navCurrent(), () -> refreshCurrent());
@@ -256,41 +255,6 @@ public class M3uBrowseActivity extends Activity {
             }
         }
         selectCategory(position);
-    }
-
-    // ---------- Pesquisa (só o tipo desta tela) ----------
-
-    private String keyboardTitle() {
-        switch (kind) {
-            case MOVIE:
-                return "Buscar filmes";
-            case SERIES:
-                return "Buscar séries";
-            default:
-                return "Buscar canais";
-        }
-    }
-
-    /** Abre o teclado de letras. Ao buscar, abre a tela de resultados só deste tipo. */
-    private void openSearch() {
-        final XtreamApi.Kind k = kind;
-        SearchKeyboard.show(this, keyboardTitle(), new SearchKeyboard.Listener() {
-            @Override
-            public void onSearch(String text) {
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
-                Intent i = new Intent(M3uBrowseActivity.this, SearchActivity.class);
-                i.putExtra(HomeActivity.EXTRA_KIND, k.name());
-                i.putExtra(SearchActivity.EXTRA_QUERY, text);
-                startActivity(i);
-            }
-
-            @Override
-            public void onCancel() {
-                // saiu sem buscar: nada muda
-            }
-        });
     }
 
     // ---------- Categorias ----------

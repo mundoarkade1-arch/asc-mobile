@@ -2,10 +2,10 @@
 <!-- Só celular, vertical. Tokens de tamanho do ASC Mobile. -->
 <resources>
     <dimen name="screen_pad_h">16dp</dimen>
-    <dimen name="nav_margin">14dp</dimen>
+    <dimen name="nav_margin">12dp</dimen>
     <dimen name="nav_clear">104dp</dimen>
-    <dimen name="title_text">28sp</dimen>
-    <dimen name="section_text">20sp</dimen>
+    <dimen name="title_text">24sp</dimen>
+    <dimen name="section_text">18sp</dimen>
     <dimen name="body_text">15sp</dimen>
     <dimen name="detail_text">16sp</dimen>
 
@@ -30,4 +30,10 @@
     <dimen name="field_text">16sp</dimen>
     <dimen name="btn_min_h">48dp</dimen>
     <dimen name="btn_text">16sp</dimen>
+
+    <!-- Cantos: controles, cartões e painéis -->
+    <dimen name="radius_control">12dp</dimen>
+    <dimen name="radius_card">16dp</dimen>
+    <dimen name="radius_image">10dp</dimen>
+    <dimen name="radius_panel">20dp</dimen>
 </resources>

@@ -39,7 +39,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:textColor="@color/asc_blue_light"
+            android:textColor="@color/asc_accent_light"
             android:textSize="14sp" />
 
         <LinearLayout
@@ -52,30 +52,22 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/btn_min_h"
             android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_button"
             android:minWidth="140dp"
             android:paddingStart="22dp"
             android:paddingEnd="22dp"
             android:text="Tocar"
-            android:textAllCaps="false"
-            android:textColor="@color/asc_text"
-            android:textSize="@dimen/btn_text"
-            android:textStyle="bold" />
+            style="@style/Asc.Button" />
 
         <Button
             android:id="@+id/btn_continue"
             android:layout_width="match_parent"
             android:layout_height="@dimen/btn_min_h"
             android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_glass_pill"
             android:minWidth="140dp"
             android:paddingStart="22dp"
             android:paddingEnd="22dp"
             android:text="Continuar de onde parei"
-            android:textAllCaps="false"
-            android:textColor="@color/asc_text"
-            android:textSize="@dimen/btn_text"
-            android:textStyle="bold" />
+            style="@style/Asc.Button.Secondary" />
         </LinearLayout>
 
         <LinearLayout
