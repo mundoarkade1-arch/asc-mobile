@@ -119,6 +119,7 @@ public class HomeActivity extends Activity {
 
     // Canal ao vivo (servidor) que está com o foco agora; vazio quando o foco está em outro lugar.
     // Serve só para a tecla de menu abrir a programação do canal.
+    private boolean skipCache = false; // depois de "Atualizar", pergunta ao servidor
     private XtreamApi.Item focusedLive;
 
     private final View.OnFocusChangeListener clearLiveOnFocus = new View.OnFocusChangeListener() {
@@ -206,6 +207,10 @@ public class HomeActivity extends Activity {
         navSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         navRefresh.setOnClickListener(v -> {
             Toast.makeText(this, "Atualizando a lista...", Toast.LENGTH_SHORT).show();
+            skipCache = true;
+            SearchIndex.stopWarm();
+            SearchIndex.expire(this);
+            M3uApi.clearCache();
             reloadRails();
         });
 
@@ -225,6 +230,9 @@ public class HomeActivity extends Activity {
             parentalSeen = ParentalStore.isEnabled(this);
             reloadRails();
         } else {
+            if (railsPending == 0) {
+                SearchIndex.warm(this, creds); // o player parou o preparo: retoma
+            }
             // A lista do "Continue assistindo" pode ter mudado depois do player
             loadContinue();
         }
@@ -517,10 +525,16 @@ public class HomeActivity extends Activity {
         final String user = creds.user;
         final String pass = creds.pass;
         final int gen = railGen;
+        final boolean fresh = skipCache;
+        final android.content.Context app = getApplicationContext();
         new Thread(() -> {
             List<XtreamApi.Item> items = null;
             try {
-                items = XtreamApi.items(server, user, pass, kind, null, LIMIT);
+                items = fresh ? null
+                        : SearchIndex.page(app, server, user, kind, null, 0, LIMIT);
+                if (items == null || items.isEmpty()) {
+                    items = XtreamApi.items(server, user, pass, kind, null, LIMIT);
+                }
             } catch (Exception e) {
                 // sem rede, servidor fora do ar ou resposta estranha: mostra aviso abaixo
             }
@@ -585,6 +599,9 @@ public class HomeActivity extends Activity {
         }
         if (railsPending == 0) {
             hideSplash();
+            if (hasWindowFocus()) { // não baixa se o player já está por cima
+                SearchIndex.warm(this, creds); // com o início pronto, prepara a busca
+            }
         }
     }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## Carregamento igual ao da TV (27/12/2026)
+**Ainda não testado num celular: rode o "Gerar APK" e teste.**
+- Canais, filmes, séries e categorias aparecem na hora, pelo que já está guardado no celular (renovado depois de 6 horas). Sem internet, mostra o guardado.
+- Com a página inicial pronta, o app prepara a busca dos três tipos em segundo plano. Ao abrir o vídeo, o preparo para.
+- Lista M3U: baixa uma vez e reaproveita enquanto o app está aberto. Não vai para o armazenamento, porque o endereço dentro dela tem a senha.
+- "Atualizar" busca tudo de novo no servidor.
+- Teste novo: lista guardada (`tests/cache`, roda junto em `sh tests/check.sh`).
+
 ## Busca única e visual padronizado (26/12/2026)
 **Ainda não testado num celular: rode o "Gerar APK" e teste.**
 - Busca: um toque abre o teclado e procura canais, filmes e séries juntos, cada um com o selo "Ao vivo", "Filme" ou "Série". Melhores resultados primeiro; entende nome sem hífen e um erro de digitação. Dá para refazer a busca na própria tela.

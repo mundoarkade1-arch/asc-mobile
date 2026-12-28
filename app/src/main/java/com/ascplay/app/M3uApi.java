@@ -1,5 +1,7 @@
 package com.ascplay.app;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -15,6 +17,8 @@ import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 /**
  * Lê uma lista M3U e separa canais ao vivo, filmes e séries.
@@ -74,6 +78,11 @@ public final class M3uApi {
         void run(Reader reader) throws IOException;
     }
 
+    /** Uma tarefa que recebe os bytes da lista, direto da internet. */
+    private interface Raw {
+        void run(InputStream in) throws IOException;
+    }
+
     private static final int TIMEOUT_MS = 15000;
     private static final int MAX_REDIRECTS = 5;
     private static final long MAX_BYTES = 200L * 1024L * 1024L;
@@ -107,6 +116,84 @@ public final class M3uApi {
     private M3uApi() {
     }
 
+    // ---------- Lista guardada na memória ----------
+
+    // Só na memória (nunca em disco): os endereços da lista levam usuário e senha.
+    // Comprimida, ocupa cerca de um décimo do tamanho.
+    // shortcut: some quando o Android fecha o app; guardar em disco exigiria criptografar.
+    private static final long CACHE_MS = 6L * 60L * 60L * 1000L;
+    private static final long RETRY_MS = 30L * 60L * 1000L;
+    private static final int MAX_CACHE_BYTES = 32 * 1024 * 1024;
+
+    private static final class Cached {
+        final String url;
+        final byte[] gzip; // null = não coube ou falhou; espera RETRY_MS para tentar de novo
+        final long at = System.currentTimeMillis();
+
+        Cached(String url, byte[] gzip) {
+            this.url = url;
+            this.gzip = gzip;
+        }
+    }
+
+    private static volatile Cached cached;
+    private static final Object DOWNLOAD = new Object();
+
+    static void clearCache() {
+        cached = null;
+    }
+
+    private static byte[] fromCache(String url) {
+        Cached c = cached;
+        return c != null && c.gzip != null && c.url.equals(url)
+                && System.currentTimeMillis() - c.at < CACHE_MS ? c.gzip : null;
+    }
+
+    /**
+     * Baixa a lista inteira uma vez para a memória. Se já está lá, volta na hora; se outro
+     * está baixando, espera por ele. Falha em silêncio: quem lê vai direto à internet.
+     * NUNCA chamar na thread principal.
+     */
+    static void cache(String m3uUrl, BooleanSupplier cancelled) {
+        if (m3uUrl == null) {
+            return;
+        }
+        String url = m3uUrl.trim();
+        synchronized (DOWNLOAD) {
+            Cached c = cached;
+            if (fromCache(url) != null || (c != null && c.gzip == null && c.url.equals(url)
+                    && System.currentTimeMillis() - c.at < RETRY_MS)) {
+                return;
+            }
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            boolean[] stopped = {false};
+            try {
+                download(url, in -> {
+                    long deadline = System.nanoTime() + MAX_SECONDS * 1000000000L;
+                    try (GZIPOutputStream zip = new GZIPOutputStream(bytes)) {
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) >= 0) {
+                            if (cancelled.getAsBoolean()) {
+                                stopped[0] = true;
+                                return;
+                            }
+                            zip.write(buf, 0, n);
+                            if (bytes.size() > MAX_CACHE_BYTES || System.nanoTime() > deadline) {
+                                throw new IOException("grande demais");
+                            }
+                        }
+                    }
+                });
+                if (!stopped[0]) {
+                    cached = new Cached(url, bytes.toByteArray());
+                }
+            } catch (IOException | OutOfMemoryError e) {
+                cached = new Cached(url, null);
+            }
+        }
+    }
+
     // ---------- Chamadas públicas ----------
 
     /**
@@ -136,6 +223,7 @@ public final class M3uApi {
             throws IOException {
         final List<String> out = new ArrayList<>();
         final HashSet<String> seen = new HashSet<>();
+        cache(m3uUrl, () -> false); // lê a lista toda de qualquer jeito: já fica guardada
         try {
             readList(m3uUrl, reader -> walk(reader, (url, grp, name, icon, tvgId, counter) -> {
                 if (classify(url, grp, name) == kind && seen.add(grp)) {
@@ -264,6 +352,7 @@ public final class M3uApi {
             out.add(new SearchMatch.Ranked<>(limit));
         }
         final HashSet<String> seenSeries = new HashSet<>();
+        cache(m3uUrl, cancelled);
         try {
             readList(m3uUrl, reader -> walk(reader, (url, grp, name, icon, tvgId, counter) -> {
                 if (cancelled.getAsBoolean()) {
@@ -309,27 +398,33 @@ public final class M3uApi {
 
     // ---------- Leitura da lista ----------
 
-    /** Abre a lista, entrega a leitura à tarefa e fecha tudo no fim. */
+    /** Entrega a leitura à tarefa: da memória, se a lista está guardada; senão da internet. */
     private static void readList(String m3uUrl, Job job) throws IOException {
         if (m3uUrl == null || !isHttp(m3uUrl.trim())) {
             throw new IOException("endereco");
         }
-        HttpURLConnection conn = open(m3uUrl.trim());
+        byte[] gzip = fromCache(m3uUrl.trim());
+        if (gzip != null) {
+            job.run(new InputStreamReader(new GZIPInputStream(new ByteArrayInputStream(gzip)),
+                    StandardCharsets.UTF_8));
+            return;
+        }
+        download(m3uUrl.trim(), in -> job.run(new InputStreamReader(in, StandardCharsets.UTF_8)));
+    }
+
+    /** Abre a lista na internet, entrega os bytes à tarefa e fecha tudo no fim. */
+    private static void download(String url, Raw job) throws IOException {
+        if (!isHttp(url)) {
+            throw new IOException("endereco");
+        }
+        HttpURLConnection conn = open(url);
         try {
             int code = conn.getResponseCode();
             if (code != 200) {
                 throw new IOException("resposta " + code);
             }
-            Reader reader = new InputStreamReader(
-                    new LimitedStream(conn.getInputStream(), MAX_BYTES), StandardCharsets.UTF_8);
-            try {
-                job.run(reader);
-            } finally {
-                try {
-                    reader.close();
-                } catch (IOException ignored) {
-                    // nada a fazer
-                }
+            try (InputStream in = new LimitedStream(conn.getInputStream(), MAX_BYTES)) {
+                job.run(in);
             }
         } finally {
             conn.disconnect();

@@ -11,3 +11,10 @@ for pair in BG:bg SURFACE:surface SURFACE_HIGH:surface_high BORDER:border ACCENT
   [ -n "$java" ] && [ "$java" = "$xml" ] || { echo "cor diferente: $pair"; exit 1; }
 done
 echo "cores: ok"
+
+# Lista guardada no aparelho (usa imitações do Android e do servidor em tests/cache/stubs)
+out=$(mktemp -d)
+javac -d "$out" -encoding UTF-8 tests/cache/stubs/android/content/Context.java \
+  tests/cache/stubs/com/ascplay/app/*.java tests/cache/CacheTest.java \
+  app/src/main/java/com/ascplay/app/{SearchIndex,SearchMatch,M3uApi}.java
+java -cp "$out" com.ascplay.app.CacheTest

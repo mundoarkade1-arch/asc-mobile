@@ -60,6 +60,8 @@ public class SearchActivity extends Activity {
 
     /** Abre o teclado e mostra os resultados. Usado pela Home e pelas abas. */
     static void open(Activity from) {
+        // Enquanto a pessoa digita, a lista já vai sendo preparada.
+        SearchIndex.warm(from, CredentialStore.load(from));
         SearchKeyboard.show(from, "", text ->
                 from.startActivity(new Intent(from, SearchActivity.class)
                         .putExtra(EXTRA_QUERY, text)));
@@ -161,8 +163,8 @@ public class SearchActivity extends Activity {
                 try {
                     Set<String> blocked = new HashSet<>();
                     if (skipAdult) {
-                        for (XtreamApi.Category cat
-                                : XtreamApi.categories(c.server, c.user, c.pass, kind)) {
+                        for (XtreamApi.Category cat : SearchIndex.categories(
+                                app, c.server, c.user, c.pass, kind)) {
                             if (ParentalStore.isAdultCategory(cat.name)) {
                                 blocked.add(cat.id);
                             }
@@ -174,9 +176,6 @@ public class SearchActivity extends Activity {
                     // sem rede, servidor fora do ar ou resposta estranha: avisa abaixo
                 }
                 deliver(myRun, slot, found);
-                if (found != null && !cancel.isCancelled()) {
-                    SearchIndex.refreshIfStale(app, c.server, c.user, c.pass, kind, cancel);
-                }
             }).start();
         }
     }
@@ -201,6 +200,9 @@ public class SearchActivity extends Activity {
         adapter.notifyDataSetChanged();
 
         boolean anyFailed = failed[0] || failed[1] || failed[2];
+        if (pending == 0 && hasWindowFocus()) {
+            SearchIndex.warm(this, creds); // renova o que estiver velho, para a próxima busca
+        }
         if (items.isEmpty()) {
             tvCount.setVisibility(View.GONE);
             if (pending > 0) {

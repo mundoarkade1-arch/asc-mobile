@@ -2,6 +2,7 @@ package com.ascplay.app;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -98,6 +99,10 @@ public class BrowseActivity extends Activity {
     private int rawLoaded = 0;
 
     // Controle parental
+    // Lista guardada no aparelho: fromCache = a categoria aberta veio dela; skipCache = "Atualizar"
+    private boolean fromCache = false;
+    private boolean skipCache = false;
+
     private boolean parentalOn = false;
     private boolean catsDone = false;
     private final Set<String> adultCatIds = new HashSet<>();
@@ -296,6 +301,9 @@ public class BrowseActivity extends Activity {
             return;
         }
         EpgCache.clear();
+        skipCache = true; // daqui em diante esta tela pergunta ao servidor
+        SearchIndex.expire(this);
+        SearchIndex.warm(this, creds);
         int position = catIds.indexOf(currentCat);
         if (position < 0) {
             position = 0;
@@ -341,10 +349,11 @@ public class BrowseActivity extends Activity {
         final String user = creds.user;
         final String pass = creds.pass;
         final XtreamApi.Kind k = kind;
+        final Context app = getApplicationContext();
         new Thread(() -> {
             List<XtreamApi.Category> result = null;
             try {
-                result = XtreamApi.categories(server, user, pass, k);
+                result = SearchIndex.categories(app, server, user, pass, k);
             } catch (Exception e) {
                 // sem rede ou resposta estranha: segue só com "Todas as categorias"
             }
@@ -486,6 +495,10 @@ public class BrowseActivity extends Activity {
         if (adultCatIds.contains(item.categoryId)) {
             return false;
         }
+        // Categoria que esta tela não conhece: não dá para saber se é adulta, então esconde
+        if (catIds.size() > 1 && !item.categoryId.isEmpty() && !catIds.contains(item.categoryId)) {
+            return false;
+        }
         return !ParentalStore.isAdultName(item.name);
     }
 
@@ -512,15 +525,30 @@ public class BrowseActivity extends Activity {
         final String user = creds.user;
         final String pass = creds.pass;
         final XtreamApi.Kind k = kind;
+        final Context app = getApplicationContext();
+        // A mesma fonte do começo ao fim da categoria, para as páginas não se desencontrarem
+        final boolean useCache = !skipCache && (offset == 0 || fromCache);
         new Thread(() -> {
-            List<XtreamApi.Item> result = null;
-            try {
-                result = XtreamApi.items(server, user, pass, k, cat, offset, want);
-            } catch (Exception e) {
-                // sem rede, servidor fora do ar ou resposta estranha
+            List<XtreamApi.Item> result = useCache
+                    ? SearchIndex.page(app, server, user, k, cat, offset, want) : null;
+            if (result != null && offset == 0 && result.isEmpty()) {
+                result = null; // nada guardado nesta categoria: confirma no servidor
+            }
+            final boolean cached = result != null;
+            if (!cached) {
+                try {
+                    result = XtreamApi.items(server, user, pass, k, cat, offset, want);
+                } catch (Exception e) {
+                    // sem rede, servidor fora do ar ou resposta estranha
+                }
             }
             final List<XtreamApi.Item> res = result;
-            runOnUiThread(() -> onPage(myGen, res, want));
+            runOnUiThread(() -> {
+                if (myGen == gen) {
+                    fromCache = cached;
+                }
+                onPage(myGen, res, want);
+            });
         }).start();
     }
 

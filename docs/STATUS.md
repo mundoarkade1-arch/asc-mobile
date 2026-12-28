@@ -3,6 +3,10 @@
 Última atualização: 13/11/2026. Conversão de híbrido (Capacitor) para nativo só celular com Glass UI.
 **Ainda não compilado nem testado**: rodar o Actions e testar num celular. (07/12/2026: foco de áudio no player, "tentar de novo" nas telas e azul com mais contraste; ver CHANGELOG.)
 
+## Carregamento (27/12/2026)
+- Xtream: listas e categorias em arquivo (`SearchIndex.page`/`categories`), 6 h; `warm` prepara em segundo plano.
+- M3U: cópia compactada só na memória (`M3uApi.cache`), 6 h; tem senha, por isso não vai para arquivo.
+
 ## Tela por tela
 - Home: cabeçalho (ícone, busca, atualizar), destaque (1º filme), Continue assistindo, Ao vivo agora,
   Filmes e Séries em alta, "Ver todos". Navegação inferior em cápsula de vidro (`layout_nav.xml`).
@@ -18,4 +22,4 @@
 - Sem "+ Minha lista" (favoritos não existem no app).
 - Sem ícone/fundo de marca enviados: ícone e fundo são vetores/gradientes (trocáveis em
   `ic_launcher_fg.xml`, `ic_launcher_bg.xml`, `bg_gradient.xml`).
-- Dados e regras (XtreamApi, M3uApi, stores, EPG, player) não foram alterados.
+- XtreamApi, M3uApi e a busca ganharam mudanças em 12/2026 (ver CHANGELOG).

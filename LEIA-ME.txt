@@ -3,5 +3,5 @@ COMO SUBIR (celular ou computador)
 2. No GitHub, abra o repositorio asc-mobile > Add file > Upload files.
 3. Arraste TODO o conteudo descompactado (as pastas app, docs, tests e os arquivos soltos).
    As pastas ja estao certas: cada arquivo vai para o lugar dele e substitui o antigo.
-4. Escreva em "Commit changes": Busca nova e visual. Clique em Commit.
+4. Escreva em "Commit changes": Carregamento rapido. Clique em Commit.
 5. Va em Actions > Gerar APK e veja se ficou verde.

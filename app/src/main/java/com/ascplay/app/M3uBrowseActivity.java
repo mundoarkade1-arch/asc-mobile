@@ -247,6 +247,7 @@ public class M3uBrowseActivity extends Activity {
         if (isFinishing() || isDestroyed()) {
             return;
         }
+        M3uApi.clearCache(); // "Atualizar": baixa a lista de novo
         int position = 0;
         if (currentGroup != null) {
             int found = catNames.indexOf(currentGroup);
