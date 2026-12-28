@@ -236,6 +236,16 @@ public final class SearchIndex {
         warming.start();
     }
 
+    static File dir(Context ctx) {
+        return new File(ctx.getApplicationContext().getCacheDir(), DIR);
+    }
+
+    /** Baixa e guarda um tipo agora (tela de carregamento). */
+    static void load(Context ctx, CredentialStore.Credentials c, XtreamApi.Kind kind,
+                     Cancel cancel) throws IOException {
+        build(fileFor(ctx, c.server, c.user, kind), c.server, c.user, c.pass, kind, cancel);
+    }
+
     static synchronized void stopWarm() {
         warmRun++;
         warming = null;
@@ -376,7 +386,7 @@ public final class SearchIndex {
         return new File(dir, sha1(server + "|" + user + "|" + kind.name()) + ".idx2");
     }
 
-    private static String sha1(String text) {
+    static String sha1(String text) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-1");
             byte[] d = md.digest(text.getBytes(StandardCharsets.UTF_8));

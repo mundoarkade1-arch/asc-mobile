@@ -16,5 +16,5 @@ echo "cores: ok"
 out=$(mktemp -d)
 javac -d "$out" -encoding UTF-8 tests/cache/stubs/android/content/Context.java \
   tests/cache/stubs/com/ascplay/app/*.java tests/cache/CacheTest.java \
-  app/src/main/java/com/ascplay/app/{SearchIndex,SearchMatch,M3uApi}.java
+  app/src/main/java/com/ascplay/app/{SearchIndex,SearchMatch,M3uApi,M3uDisk,Loading}.java
 java -cp "$out" com.ascplay.app.CacheTest

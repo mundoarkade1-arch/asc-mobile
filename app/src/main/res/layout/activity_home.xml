@@ -352,15 +352,40 @@
         android:background="@drawable/bg_gradient"
         android:clickable="true"
         android:elevation="24dp"
-        android:focusable="false"
-        android:importantForAccessibility="no">
+        android:focusable="false">
 
-        <com.airbnb.lottie.LottieAnimationView
-            android:id="@+id/loading_walk"
-            android:layout_width="300dp"
-            android:layout_height="212dp"
-            android:layout_gravity="center"
-            android:contentDescription="Carregando"
-            app:lottie_rawRes="@raw/asc_walk_loading" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:id="@+id/loading_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:visibility="gone"
+                style="@style/Asc.Title" />
+
+            <TextView
+                android:id="@+id/loading_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:gravity="center"
+                android:visibility="gone"
+                style="@style/Asc.Note" />
+
+            <com.airbnb.lottie.LottieAnimationView
+                android:id="@+id/loading_walk"
+                android:layout_width="300dp"
+                android:layout_height="212dp"
+                android:layout_marginTop="16dp"
+                android:contentDescription="Carregando"
+                app:lottie_rawRes="@raw/asc_walk_loading" />
+        </LinearLayout>
     </FrameLayout>
 </FrameLayout>

@@ -61,7 +61,38 @@ public class CacheTest {
         M3uApi.cache(url, () -> true);
         ok(M3uApi.page(url, k, null, 0, 10, false).size() == 1 && downloads[0] == 3,
                 "download cancelado não fica guardado");
+        // Tela de carregamento: passos, marca do dia e troca de lista
+        SearchIndex.clear(ctx);
+        StringBuilder steps = new StringBuilder();
+        Loading.Progress p = (i, n, t) -> steps.append(i).append('/').append(n).append(' ');
+        ok(!Loading.doneToday(ctx) && !Loading.seenBefore(ctx), "lista nova");
+        XtreamApi.offline = true;
+        ok(!Loading.run(ctx, c, p, () -> false) && !Loading.doneToday(ctx), "sem rede não marca");
+        XtreamApi.offline = false;
+        steps.setLength(0);
+        ok(Loading.run(ctx, c, p, () -> false), "carrega");
+        ok(steps.toString().equals("1/3 2/3 3/3 "), "passos " + steps);
+        ok(Loading.doneToday(ctx) && Loading.seenBefore(ctx), "marcou o dia");
+        ListStore.active = "b";
+        ok(!Loading.doneToday(ctx), "trocou de lista: carrega de novo");
+
+        // M3U: guardada criptografada e usada depois sem baixar
+        CredentialStore.Credentials m = new CredentialStore.Credentials();
+        m.mode = "m3u"; m.m3uUrl = url;
+        M3uApi.clearCache();
+        ok(Loading.run(ctx, m, p, () -> false), "carrega M3U");
+        for (java.io.File f : SearchIndex.dir(ctx).listFiles()) {
+            String raw = new String(java.nio.file.Files.readAllBytes(f.toPath()), "ISO-8859-1");
+            ok(!raw.contains("movie/1.mp4"), "lista em texto aberto");
+        }
+        M3uApi.clearCache(); // como se o Android tivesse fechado o app
+        int before = downloads[0];
+        ok(M3uDisk.restore(ctx, url), "trouxe do disco");
+        ok(M3uApi.page(url, k, null, 0, 10, false).size() == 1 && downloads[0] == before,
+                "sem baixar de novo");
         http.stop(0);
+        ok(!Loading.run(ctx, m, p, () -> false) && M3uApi.cachedList(url) != null,
+                "sem rede fica a lista antiga");
         System.out.println("lista guardada: ok");
     }
 }

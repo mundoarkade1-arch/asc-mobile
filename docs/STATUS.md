@@ -5,7 +5,8 @@
 
 ## Carregamento (27/12/2026)
 - Xtream: listas e categorias em arquivo (`SearchIndex.page`/`categories`), 6 h; `warm` prepara em segundo plano.
-- M3U: cópia compactada só na memória (`M3uApi.cache`), 6 h; tem senha, por isso não vai para arquivo.
+- M3U: cópia compactada na memória (`M3uApi.cache`) e em arquivo criptografado (`M3uDisk`).
+- Tela de carregamento: `Loading` (marca "lista + dia"), chamada por `HomeActivity.openContent`.
 
 ## Tela por tela
 - Home: cabeçalho (ícone, busca, atualizar), destaque (1º filme), Continue assistindo, Ao vivo agora,

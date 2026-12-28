@@ -3,14 +3,15 @@ package com.ascplay.app;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
-import android.widget.GridView;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -22,8 +23,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Busca em tudo: canais, filmes e séries juntos, cada cartão com o selo do tipo.
- * Os melhores resultados vêm primeiro (ver SearchMatch).
+ * Busca em tudo, com o resultado separado em três partes: canais ao vivo, filmes e séries.
+ * Dentro de cada parte, os melhores vêm primeiro (ver SearchMatch).
  *
  * Servidor (Xtream): um índice em arquivo por tipo (SearchIndex), os três em paralelo; cada
  * tipo aparece assim que termina. Lista M3U: uma única leitura da lista (M3uApi.searchAll).
@@ -39,21 +40,22 @@ public class SearchActivity extends Activity {
     private static final int MAX_QUERY = 40;
     private static final XtreamApi.Kind[] KINDS = {XtreamApi.Kind.LIVE, XtreamApi.Kind.MOVIE,
             XtreamApi.Kind.SERIES};
-    private static final String[] GROUP_NAMES = {"Canais", "Filmes", "Séries"};
+    private static final String[] GROUP_NAMES = {"Canais ao vivo", "Filmes", "Séries"};
 
     private CredentialStore.Credentials creds;
     private String query = "";
 
     private TextView tvStatus;
-    private TextView tvCount;
     private TextView btnQuery;
-    private GridView gvItems;
+    private ListView lvResults;
+    private int columns = 3;
 
-    private final List<XtreamApi.Item> items = new ArrayList<>();
+    // Cada linha é um título de seção (String) ou uma fileira de cartões (List).
+    private final List<Object> rows = new ArrayList<>();
     private final List<SearchMatch.Ranked<XtreamApi.Item>> groups = new ArrayList<>();
     private final boolean[] failed = new boolean[KINDS.length];
     private int pending = 0;
-    private ItemAdapter adapter;
+    private RowAdapter adapter;
 
     // Cada nova busca (ou fechar a tela) invalida as threads anteriores.
     private volatile int run = 0;
@@ -86,8 +88,9 @@ public class SearchActivity extends Activity {
         findViewById(R.id.nav_refresh).setVisibility(View.GONE);
         findViewById(R.id.group_categories).setVisibility(View.GONE);
         tvStatus = findViewById(R.id.tv_status);
-        tvCount = findViewById(R.id.tv_count);
-        gvItems = findViewById(R.id.gv_items);
+        findViewById(R.id.gv_items).setVisibility(View.GONE);
+        lvResults = findViewById(R.id.lv_results);
+        lvResults.setVisibility(View.VISIBLE);
 
         btnQuery = findViewById(R.id.btn_search_top);
         btnQuery.setVisibility(View.VISIBLE);
@@ -96,14 +99,13 @@ public class SearchActivity extends Activity {
             startSearch();
         }));
 
-        ScreenFit.fitColumns(gvItems, getResources().getDimensionPixelSize(R.dimen.grid_col_w), 5);
-        adapter = new ItemAdapter();
-        gvItems.setAdapter(adapter);
-        gvItems.setOnItemClickListener((parent, view, position, id) -> {
-            if (position >= 0 && position < items.size()) {
-                openItem(items.get(position));
-            }
-        });
+        int width = getResources().getDisplayMetrics().widthPixels
+                - 2 * getResources().getDimensionPixelSize(R.dimen.screen_pad_h);
+        columns = Math.max(2, Math.min(5,
+                width / getResources().getDimensionPixelSize(R.dimen.grid_col_w)));
+        adapter = new RowAdapter();
+        lvResults.setAdapter(adapter);
+        lvResults.setItemsCanFocus(true);
 
         startSearch();
     }
@@ -130,13 +132,12 @@ public class SearchActivity extends Activity {
         final CredentialStore.Credentials c = creds;
 
         btnQuery.setText(q);
-        items.clear();
+        rows.clear();
         adapter.notifyDataSetChanged();
         groups.clear();
         groups.addAll(Arrays.asList(null, null, null));
         Arrays.fill(failed, false);
         pending = KINDS.length;
-        tvCount.setVisibility(View.GONE);
         showStatus("Buscando... na primeira vez pode demorar um pouco mais.", Ui.TEXT2);
 
         if (CredentialStore.MODE_M3U.equals(c.mode)) {
@@ -194,20 +195,38 @@ public class SearchActivity extends Activity {
     }
 
     private void showResults() {
-        boolean wasEmpty = items.isEmpty();
-        items.clear();
-        items.addAll(SearchMatch.Ranked.merge(groups, LIMIT));
-        adapter.notifyDataSetChanged();
+        boolean wasEmpty = rows.isEmpty();
+        rows.clear();
+        int found = 0;
+        for (int i = 0; i < KINDS.length; i++) {
+            if (groups.get(i) == null) {
+                continue;
+            }
+            List<XtreamApi.Item> list = SearchMatch.Ranked.merge(
+                    Arrays.asList(groups.get(i)), LIMIT);
+            if (list.isEmpty()) {
+                continue;
+            }
+            found += list.size();
+            rows.add(GROUP_NAMES[i] + " (" + list.size() + ")");
+            for (int from = 0; from < list.size(); from += columns) {
+                rows.add(list.subList(from, Math.min(list.size(), from + columns)));
+            }
+        }
 
         boolean anyFailed = failed[0] || failed[1] || failed[2];
         if (pending == 0 && hasWindowFocus()) {
             SearchIndex.warm(this, creds); // renova o que estiver velho, para a próxima busca
         }
-        if (items.isEmpty()) {
-            tvCount.setVisibility(View.GONE);
-            if (pending > 0) {
-                return;
-            }
+        // Só mostra quando os três terminam: assim os canais não entram por cima do que
+        // a pessoa já está olhando.
+        if (pending > 0) {
+            rows.clear();
+            adapter.notifyDataSetChanged();
+            return;
+        }
+        adapter.notifyDataSetChanged();
+        if (found == 0) {
             if (anyFailed) {
                 showStatus("Não foi possível buscar. Confira a internet e o login.", Ui.ERROR);
                 StatusRetry.attach(tvStatus, this::startSearch);
@@ -216,21 +235,12 @@ public class SearchActivity extends Activity {
             }
             return;
         }
-        StringBuilder count = new StringBuilder();
-        for (int i = 0; i < KINDS.length; i++) {
-            SearchMatch.Ranked<XtreamApi.Item> g = groups.get(i);
-            count.append(i == 0 ? "" : " · ").append(GROUP_NAMES[i]).append(": ");
-            count.append(failed[i] ? "falhou" : g == null ? "..."
-                    : String.valueOf(Math.min(g.size(), LIMIT)));
-        }
-        tvCount.setText(count);
-        tvCount.setVisibility(View.VISIBLE);
         StatusRetry.clear(tvStatus);
         tvStatus.setVisibility(View.GONE);
         if (wasEmpty) {
-            gvItems.setSelection(0);
+            lvResults.setSelection(0);
         }
-        if (pending == 0 && anyFailed) {
+        if (anyFailed) {
             Toast.makeText(this, "Parte da busca falhou.", Toast.LENGTH_SHORT).show();
         }
     }
@@ -282,15 +292,15 @@ public class SearchActivity extends Activity {
 
     // ---------- Adaptador ----------
 
-    private final class ItemAdapter extends BaseAdapter {
+    private final class RowAdapter extends BaseAdapter {
         @Override
         public int getCount() {
-            return items.size();
+            return rows.size();
         }
 
         @Override
         public Object getItem(int position) {
-            return items.get(position);
+            return rows.get(position);
         }
 
         @Override
@@ -299,17 +309,64 @@ public class SearchActivity extends Activity {
         }
 
         @Override
+        public int getViewTypeCount() {
+            return 2;
+        }
+
+        @Override
+        public int getItemViewType(int position) {
+            return rows.get(position) instanceof String ? 0 : 1;
+        }
+
+        @Override
+        public boolean isEnabled(int position) {
+            return false; // quem recebe o toque é o cartão
+        }
+
+        @Override
         public View getView(int position, View convertView, ViewGroup parent) {
-            View card = convertView;
-            if (card == null) {
-                card = LayoutInflater.from(SearchActivity.this)
-                        .inflate(R.layout.item_card, parent, false);
-                card.setFocusable(false);
-                card.setClickable(false);
+            Object row = rows.get(position);
+            if (row instanceof String) {
+                TextView title = (TextView) convertView;
+                if (title == null) {
+                    title = new TextView(SearchActivity.this);
+                    title.setTextAppearance(R.style.Asc_Section);
+                    int pad = Math.round(8 * getResources().getDisplayMetrics().density);
+                    title.setPadding(pad / 2, pad * 2, 0, pad);
+                    if (Build.VERSION.SDK_INT >= 28) {
+                        title.setAccessibilityHeading(true);
+                    }
+                }
+                title.setText((String) row);
+                return title;
             }
-            XtreamApi.Item item = items.get(position);
+            LinearLayout line = (LinearLayout) convertView;
+            if (line == null) {
+                line = new LinearLayout(SearchActivity.this);
+                LayoutInflater inflater = LayoutInflater.from(SearchActivity.this);
+                for (int i = 0; i < columns; i++) {
+                    View card = inflater.inflate(R.layout.item_card, line, false);
+                    LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) card.getLayoutParams();
+                    lp.width = 0;
+                    lp.weight = 1;
+                    line.addView(card);
+                }
+            }
+            List<?> items = (List<?>) row;
+            for (int i = 0; i < columns; i++) {
+                View card = line.getChildAt(i);
+                if (i < items.size()) {
+                    bind(card, (XtreamApi.Item) items.get(i));
+                    card.setVisibility(View.VISIBLE);
+                } else {
+                    card.setVisibility(View.INVISIBLE); // mantém a largura das colunas
+                }
+            }
+            return line;
+        }
+
+        private void bind(View card, XtreamApi.Item item) {
             boolean live = item.kind == XtreamApi.Kind.LIVE;
-            boolean movie = item.kind == XtreamApi.Kind.MOVIE;
             ((TextView) card.findViewById(R.id.tv_name)).setText(item.name);
             ((TextView) card.findViewById(R.id.tv_initial)).setText(firstLetter(item.name));
             ImageView logo = card.findViewById(R.id.iv_logo);
@@ -317,13 +374,7 @@ public class SearchActivity extends Activity {
             logo.setScaleType(live ? ImageView.ScaleType.FIT_CENTER
                     : ImageView.ScaleType.CENTER_CROP);
             ImageLoader.load(logo, item.icon);
-
-            TextView badge = card.findViewById(R.id.tv_badge);
-            badge.setText(live ? "Ao vivo" : movie ? "Filme" : "Série");
-            badge.setBackgroundTintList(ColorStateList.valueOf(
-                    live ? Ui.LIVE : movie ? Ui.ACCENT : Ui.SERIES));
-            badge.setVisibility(View.VISIBLE);
-            return card;
+            card.setOnClickListener(v -> openItem(item));
         }
     }
 }

@@ -119,7 +119,6 @@ public class HomeActivity extends Activity {
 
     // Canal ao vivo (servidor) que está com o foco agora; vazio quando o foco está em outro lugar.
     // Serve só para a tecla de menu abrir a programação do canal.
-    private boolean skipCache = false; // depois de "Atualizar", pergunta ao servidor
     private XtreamApi.Item focusedLive;
 
     private final View.OnFocusChangeListener clearLiveOnFocus = new View.OnFocusChangeListener() {
@@ -141,6 +140,10 @@ public class HomeActivity extends Activity {
     private LottieAnimationView splashWalk;
     private long splashStart = 0;
     private boolean splashHidden = true;
+    private static final long LOAD_MAX_MS = 200000; // carregamento completo demora mais
+    private final Runnable splashCap = this::hideSplash;
+    private boolean loading = false;
+    private volatile int loadGen = 0;
     private int railsPending = 0;
 
     @Override
@@ -206,15 +209,13 @@ public class HomeActivity extends Activity {
         navSeries.setOnClickListener(v -> openSection(XtreamApi.Kind.SERIES));
         navSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         navRefresh.setOnClickListener(v -> {
-            Toast.makeText(this, "Atualizando a lista...", Toast.LENGTH_SHORT).show();
-            skipCache = true;
-            SearchIndex.stopWarm();
-            SearchIndex.expire(this);
-            M3uApi.clearCache();
-            reloadRails();
+            if (!loading) {
+                startSplash();
+                openContent(true);
+            }
         });
 
-        loadAllRails();
+        openContent(false);
 
         checkForUpdate();
     }
@@ -226,11 +227,11 @@ public class HomeActivity extends Activity {
             return;
         }
         // Voltou de outra tela (por exemplo, Ajustes): se o controle parental mudou, recarrega
-        if (ParentalStore.isEnabled(this) != parentalSeen) {
+        if (!loading && ParentalStore.isEnabled(this) != parentalSeen) {
             parentalSeen = ParentalStore.isEnabled(this);
             reloadRails();
         } else {
-            if (railsPending == 0) {
+            if (!loading && railsPending == 0) {
                 SearchIndex.warm(this, creds); // o player parou o preparo: retoma
             }
             // A lista do "Continue assistindo" pode ter mudado depois do player
@@ -241,6 +242,7 @@ public class HomeActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        loadGen++;
         focusedLive = null;
     }
 
@@ -525,13 +527,11 @@ public class HomeActivity extends Activity {
         final String user = creds.user;
         final String pass = creds.pass;
         final int gen = railGen;
-        final boolean fresh = skipCache;
         final android.content.Context app = getApplicationContext();
         new Thread(() -> {
             List<XtreamApi.Item> items = null;
             try {
-                items = fresh ? null
-                        : SearchIndex.page(app, server, user, kind, null, 0, LIMIT);
+                items = SearchIndex.page(app, server, user, kind, null, 0, LIMIT);
                 if (items == null || items.isEmpty()) {
                     items = XtreamApi.items(server, user, pass, kind, null, LIMIT);
                 }
@@ -588,8 +588,64 @@ public class HomeActivity extends Activity {
         splash.setAlpha(1f);
         splashWalk.setRepeatCount(LottieDrawable.INFINITE);
         splashWalk.playAnimation();
+        findViewById(R.id.loading_title).setVisibility(View.GONE);
+        findViewById(R.id.loading_status).setVisibility(View.GONE);
         // Garantia: se algo demorar demais, libera o app mesmo assim (os avisos de erro ficam por baixo)
-        splash.postDelayed(this::hideSplash, SPLASH_MAX_MS);
+        limitSplash(SPLASH_MAX_MS);
+    }
+
+    private void limitSplash(long ms) {
+        splash.removeCallbacks(splashCap);
+        splash.postDelayed(splashCap, ms);
+    }
+
+    /**
+     * Carrega a lista antes de montar a página (ver Loading). Se ela já foi carregada hoje,
+     * não baixa nada. refresh = botão "Atualizar".
+     */
+    private void openContent(boolean refresh) {
+        loading = true;
+        final int gen = ++loadGen;
+        final android.content.Context app = getApplicationContext();
+        final CredentialStore.Credentials c = creds;
+        final boolean m3u = isM3u();
+        new Thread(() -> {
+            boolean ok = true;
+            boolean ready = !refresh && Loading.doneToday(app)
+                    && (!m3u || M3uDisk.restore(app, c.m3uUrl));
+            if (!ready && (m3u || isXtream())) {
+                final boolean seen = Loading.seenBefore(app);
+                runOnUiThread(() -> {
+                    TextView title = findViewById(R.id.loading_title);
+                    title.setText(seen ? "Verificando atualizações da lista"
+                            : "Carregando conteúdo");
+                    title.setVisibility(View.VISIBLE);
+                    limitSplash(LOAD_MAX_MS);
+                });
+                ok = Loading.run(app, c, (step, total, text) -> runOnUiThread(() -> {
+                    TextView status = findViewById(R.id.loading_status);
+                    status.setText(text + "  (" + step + " de " + total + ")");
+                    status.setVisibility(View.VISIBLE);
+                }), () -> gen != loadGen);
+            }
+            final boolean loaded = ok;
+            runOnUiThread(() -> {
+                if (gen != loadGen || isFinishing() || isDestroyed()) {
+                    return;
+                }
+                loading = false;
+                limitSplash(SPLASH_MAX_MS);
+                if (!loaded) {
+                    Toast.makeText(this, "Não consegui atualizar tudo. Confira a internet.",
+                            Toast.LENGTH_LONG).show();
+                }
+                if (refresh) {
+                    reloadRails();
+                } else {
+                    loadAllRails();
+                }
+            });
+        }).start();
     }
 
     /** Uma faixa terminou (com sucesso ou com erro). Quando todas terminam, os passinhos saem. */

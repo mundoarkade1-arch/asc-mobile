@@ -4,8 +4,9 @@
 **Ainda não testado num celular: rode o "Gerar APK" e teste.**
 - Canais, filmes, séries e categorias aparecem na hora, pelo que já está guardado no celular (renovado depois de 6 horas). Sem internet, mostra o guardado.
 - Com a página inicial pronta, o app prepara a busca dos três tipos em segundo plano. Ao abrir o vídeo, o preparo para.
-- Lista M3U: baixa uma vez e reaproveita enquanto o app está aberto. Não vai para o armazenamento, porque o endereço dentro dela tem a senha.
-- "Atualizar" busca tudo de novo no servidor.
+- Tela de carregamento como na TV, com o passo ("1 de 3"): na primeira abertura do dia, ao adicionar ou trocar de lista e no "Atualizar".
+- Lista M3U: fica guardada no celular, criptografada (o endereço dentro dela tem a senha).
+- Busca separada em três partes: Canais ao vivo, Filmes e Séries.
 - Teste novo: lista guardada (`tests/cache`, roda junto em `sh tests/check.sh`).
 
 ## Busca única e visual padronizado (26/12/2026)

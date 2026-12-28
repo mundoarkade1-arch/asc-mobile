@@ -118,9 +118,8 @@ public final class M3uApi {
 
     // ---------- Lista guardada na memória ----------
 
-    // Só na memória (nunca em disco): os endereços da lista levam usuário e senha.
-    // Comprimida, ocupa cerca de um décimo do tamanho.
-    // shortcut: some quando o Android fecha o app; guardar em disco exigiria criptografar.
+    // Comprimida, ocupa cerca de um décimo do tamanho. Em disco só criptografada (M3uDisk),
+    // porque os endereços da lista levam usuário e senha.
     private static final long CACHE_MS = 6L * 60L * 60L * 1000L;
     private static final long RETRY_MS = 30L * 60L * 1000L;
     private static final int MAX_CACHE_BYTES = 32 * 1024 * 1024;
@@ -141,6 +140,14 @@ public final class M3uApi {
 
     static void clearCache() {
         cached = null;
+    }
+
+    static byte[] cachedList(String url) {
+        return fromCache(url);
+    }
+
+    static void putCache(String url, byte[] gzip) {
+        cached = new Cached(url, gzip);
     }
 
     private static byte[] fromCache(String url) {
